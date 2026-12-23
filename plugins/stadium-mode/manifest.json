@@ -1,10 +1,11 @@
 {
   "id": "ridonculous-stadium-mode",
   "name": "Stadium Mode",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "A roaring crowd and a booming stadium announcer for every task you start, finish, postpone, or delete.",
+  "author": "Super Productivity",
   "manifestVersion": 1,
-  "minSupVersion": "19.2.0",
+  "minSupVersion": "20.0.0",
   "iFrame": false,
   "isSkipMenuEntry": true,
   "icon": "icon.svg",
@@ -13,7 +14,25 @@
     "taskUpdate",
     "taskDelete",
     "currentTaskChange",
-    "finishDay"
+    "finishDay",
+    "dataChanged",
+    "dayChange"
   ],
-  "permissions": ["showSnack", "openDialog"]
+  "permissions": [
+    "getTasks",
+    "getArchivedTasks",
+    "getDayContext",
+    "registerHeaderButton",
+    "registerConfigHandler",
+    "showSnack",
+    "openDialog"
+  ],
+  "dataSharing": [
+    {
+      "recipient": "Your system speech engine (some voices are online)",
+      "data": [
+        "taskTitles"
+      ]
+    }
+  ]
 }
