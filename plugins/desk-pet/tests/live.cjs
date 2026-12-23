@@ -33,7 +33,7 @@ const { packPlugin } = require('../../../tools/pack.cjs');
     const base = `http://127.0.0.1:${server.address().port}`;
     browser = await chromium.launch({ headless: true });
     const context = await browser.newContext({ viewport: { width: 1440, height: 1100 }, locale: 'en-US', serviceWorkers: 'block', colorScheme: 'light', reducedMotion: 'reduce' });
-    context.setDefaultTimeout(30000);
+    context.setDefaultTimeout(10000);
     await context.addInitScript(() => {
       try {
         for (const key of ['SUP_ONBOARDING_PRESET_DONE', 'SUP_ONBOARDING_HINTS_DONE', 'SUP_IS_SHOW_TOUR', 'SUP_EXAMPLE_TASKS_CREATED']) localStorage.setItem(key, 'true');
@@ -42,13 +42,17 @@ const { packPlugin } = require('../../../tools/pack.cjs');
     const page = await context.newPage();
     const archive = path.join(temp, 'desk-pet.zip');
     packPlugin(path.resolve(__dirname, '..'), archive);
-    await page.goto(`${base}/#/config`);
-    await page.locator('mat-tab-header .mat-mdc-tab:has(mat-icon:has-text("extension"))').click();
-    await page.locator('plugin-management input[type=file]').setInputFiles(archive);
+    const openPluginSettings = async () => {
+      await page.goto(`${base}/#/config`);
+      await page.locator('mat-tab-header .mat-mdc-tab:has(mat-icon:has-text("extension"))').click();
+      await page.locator('plugin-management').getByRole('tab', { name: 'Community' }).click();
+    };
+    await openPluginSettings();
+    await page.locator('plugin-management input[type=file][accept=".zip"]').setInputFiles(archive);
     await page.locator('dialog-confirm [e2e="confirmBtn"]').click();
-    const card = page.locator('plugin-management mat-card').filter({ has: page.locator('mat-card-title', { hasText: 'Desk Pet' }) });
-    await card.waitFor();
-    if (await card.getByRole('switch').getAttribute('aria-checked') !== 'true') await card.getByRole('switch').click();
+    const row = page.locator('plugin-management .plugin-row[data-plugin-id="ridonculous-desk-pet"]');
+    await row.waitFor();
+    if (await row.getByRole('switch').getAttribute('aria-checked') !== 'true') await row.getByRole('switch').click();
     // Mochi lives in the host page itself, on every route.
     const mochi = page.locator('ridonculous-desk-pet');
     const mood = mochi.locator('#mood');
@@ -70,12 +74,24 @@ const { packPlugin } = require('../../../tools/pack.cjs');
     await task.locator('done-toggle').click();
     await mood.filter({ hasText: 'Nom nom!' }).waitFor();
     assert.match(await mochi.locator('#pet').getAttribute('class'), /content munch/);
-    assert.match(await mochi.locator('#stats').innerText(), /1 snack today · 0 overdue\nLast snack today/);
+    assert.match(await mochi.locator('#stats').innerText(), /1 of 3 snacks today · 0 overdue\nLast snack today/);
     await page.screenshot({ path: path.join(os.tmpdir(), 'desk-pet-live-fed.png') });
 
-    // Still there after navigating elsewhere, in both themes.
-    await page.goto(`${base}/#/config`);
+    // Still there on another page. The plugin's own settings button opens Mochi's rules; one snack is now enough.
+    await openPluginSettings();
     await mood.filter({ hasText: 'Mochi is content' }).waitFor();
+    await row.locator('button:has(mat-icon:text("settings"))').click();
+    const dialog = page.locator('mat-dialog-container');
+    await dialog.getByLabel('Snacks per day').fill('1');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await mood.filter({ hasText: 'Mochi is overjoyed' }).waitFor();
+    // Right-clicking Mochi shows the same, saved settings.
+    await mochi.locator('#pet').click({ button: 'right' });
+    assert.equal(await dialog.getByLabel('Snacks per day').inputValue(), '1');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await dialog.waitFor({ state: 'detached' });
+
+    // Both themes.
     for (const mode of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: mode });
       await mochi.locator('#pet').click();
@@ -98,10 +114,10 @@ const { packPlugin } = require('../../../tools/pack.cjs');
     assert.equal(await mochi.isVisible(), false);
     await page.locator('plugin-header-btns button', { hasText: 'pets' }).first().click();
     await mochi.waitFor();
-    await page.locator('mat-tab-header .mat-mdc-tab:has(mat-icon:has-text("extension"))').click();
-    await card.getByRole('switch').click();
+    await openPluginSettings();
+    await row.getByRole('switch').click();
     await mochi.waitFor({ state: 'detached' });
-    console.log(`PASS: real app install, overlay on every page, hungry start, feeding from a real completion, light/dark, dragging remembered across reload, hide button, removal on disable. Screenshots in ${os.tmpdir()}`);
+    console.log(`PASS: real app install, overlay on every page, hungry start, feeding from a real completion, settings dialog, light/dark, dragging remembered across reload, hide button, removal on disable. Screenshots in ${os.tmpdir()}`);
   } finally {
     await browser?.close();
     server.closeAllConnections();

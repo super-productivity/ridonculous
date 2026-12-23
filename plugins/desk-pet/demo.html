@@ -6,14 +6,14 @@
 <title>Desk Pet demo</title>
 <style>
   body { font-family: sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; color: #263238; }
-  select, button { font: inherit; padding: 6px 10px; margin: 4px 0; }
+  select, button, input { font: inherit; padding: 6px 10px; margin: 4px 0; }
 </style>
 </head>
 <body>
 <!-- Standalone demo with pretend tasks; not part of the installed plugin. Mochi appears bottom right. -->
 <main id="demo" hidden>
   <h1>Desk Pet demo</h1>
-  <p>Mochi floats in the bottom-right corner, as on every page of Super Productivity. Hover, click or drag them.</p>
+  <p>Mochi floats in the bottom-right corner, as on every page of Super Productivity. Hover, click or drag them. Right-click them for their settings.</p>
   <label for="scenario">Pick a day:</label>
   <select id="scenario">
     <option value="hungry">Nothing finished yet today</option>
@@ -30,22 +30,37 @@ if (!window.PluginAPI) {
   const DAY_MS = 86400000;
   const hooks = {};
   let extra = 0;
-  const day = ts => new Date(ts).toISOString().slice(0, 10);
+  const day = ts => { const d = new Date(ts); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const done = (n, ago) => Array.from({ length: n }, (_, i) => ({ id: `d${ago}-${i}`, isDone: true, doneOn: Date.now() - ago * DAY_MS - i * 60000 }));
   const late = n => Array.from({ length: n }, (_, i) => ({ id: `o${i}`, isDone: false, dueDay: day(Date.now() - 2 * DAY_MS) }));
   const scenarios = { hungry: () => done(3, 1), content: () => done(2, 0), overjoyed: () => done(5, 0), grumpy: () => [...done(1, 0), ...late(3)], sulking: () => done(2, 7) };
+  const habits = { water: { id: 'water', title: 'Drink water', isEnabled: true, countOnDay: { [day(Date.now())]: 1 } } };
+  let settings = null;
   const tasks = () => [...scenarios[document.getElementById('scenario').value](), ...done(extra, 0).map(t => ({ ...t, id: `x${t.id}` }))];
   window.PluginAPI = {
-    Hooks: { DATA_CHANGED: 'dataChanged', DAY_CHANGE: 'dayChange' },
+    Hooks: { DATA_CHANGED: 'dataChanged', DAY_CHANGE: 'dayChange', PERSISTED_DATA_CHANGED: 'persistedDataChanged', ACTION: 'action' },
     registerHook: (name, cb) => { hooks[name] = cb; },
     registerHeaderButton: () => {},
     onUnload: () => {},
     getTasks: async () => tasks(),
     getArchivedTasks: async () => [],
-    getDayContext: async () => {
-      const d = new Date();
-      return { todayStr: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, startOfNextDayDiffMs: 0 };
-    },
+    getDayContext: async () => ({ todayStr: day(Date.now()), startOfNextDayDiffMs: 0 }),
+    getAppState: async () => ({ simpleCounters: habits }),
+    loadSyncedData: async () => settings,
+    persistDataSynced: async data => { settings = data; }, // forgotten on reload
+    // Like the app's plugin dialog: a click runs the button's onClick, then closes.
+    openDialog: ({ title, htmlContent, buttons }) => new Promise(resolve => {
+      const dialog = document.createElement('dialog');
+      dialog.innerHTML = `<h2>${title}</h2>${htmlContent}`;
+      for (const { label, onClick } of buttons) {
+        const button = Object.assign(document.createElement('button'), { textContent: label });
+        button.addEventListener('click', async () => { await onClick(); dialog.close(); resolve(label); });
+        dialog.append(button);
+      }
+      dialog.addEventListener('close', () => { dialog.remove(); resolve(); });
+      document.body.append(dialog);
+      dialog.showModal();
+    }),
   };
   // Switching scenario restarts the page, so Mochi doesn't treat a different pretend history as a snack.
   const picked = new URLSearchParams(location.search).get('scenario');
