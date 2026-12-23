@@ -68,8 +68,8 @@ node plugins/desk-pet/tests/live.cjs /path/to/super-productivity   # real app: i
 ## What was verified
 
 - **Browser test with a fake API:** every mood and threshold, overdue by day and by time, the start-of-next-day offset, Finish Day archiving, tasks archived on another device, restored tasks counted once, snacks by priority, picked habits, broken saved settings, the settings dialog (save, cancel, failed save, changes synced from elsewhere without a fake "Nom nom!"), petting, dragging by mouse and touch, arrow keys, keeping the distance to the edges on resize, staying above the phone button bar, error display and recovery, no pile-up of retries during an outage, the hide button, cleanup on unload, and a second load replacing the first copy.
-- **Real app 20.4.0:** installs from the ZIP, stays on every page, starts hungry, is fed by a task ticked in the normal task list, by a habit ticked in the header, and by a high-priority task worth 2 snacks; settings from the gear and by right-click, kept after a reload; snacks kept after a real Finish Day; dragging remembered across a reload; hide button; removal when disabled. Light, dark and phone-size screenshots checked by eye (not asserted).
-- **Not verified:** two devices syncing for real, days of real sulking, native desktop and mobile apps, Firefox and Safari, screen readers, custom themes.
+- **Real app 20.4.0:** installs from the ZIP, stays on every page, starts hungry, is fed by a task ticked in the normal task list, by a habit ticked in the header, and by a high-priority task worth 2 snacks; settings from the gear and by right-click, kept after a reload; snacks kept after a real Finish Day; dragging remembered across a reload; hide button; removal when disabled. Screenshots checked by eye (not asserted): light, dark, phone size, and the app's Liquid Glass, Glass and Plainspace themes.
+- **Not verified:** two devices syncing for real, days of real sulking, native desktop and mobile apps, Firefox and Safari, screen readers.
 
 ## Known limitations
 

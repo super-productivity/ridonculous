@@ -67,12 +67,12 @@ function petState({ tasks, archived, habits, settings, todayStr, now, offsetMs }
 }
 
 // Mochi is a rice cake: a cream body with a dark outline reads on light and dark pages alike.
-// The dusted band at the bottom takes the theme's main colour; the speech bubble and focus ring use the host theme variables.
+// The dusted band at the bottom takes the theme's main colour; the speech bubble and focus ring use the host theme variables. Some themes (Liquid Glass) make the bubble see-through, so it blurs what is behind it.
 const STYLE = `
   :host { all: initial; pointer-events: none; position: fixed; z-index: 999; font-family: var(--font-primary-stack, system-ui, sans-serif); color: var(--text-color, #263238); }
   :host([hidden]) { display: none; }
   .wrap { position: relative; } /* :host ignores the pointer; only Mochi catches clicks */
-  .bubble { position: absolute; right: 0; bottom: calc(100% + 10px); width: max-content; max-width: 220px; padding: 10px 14px 11px; border-radius: 14px; background: var(--bg-lighter, #fff); box-shadow: var(--whiteframe-shadow-4dp, 0 4px 14px #0002); font-size: 13px; line-height: 1.4; opacity: 0; transform: translateY(8px) scale(.96); transform-origin: calc(100% - 44px) 100%; transition: opacity .18s, transform .18s; pointer-events: none; }
+  .bubble { position: absolute; right: 0; bottom: calc(100% + 10px); width: max-content; max-width: 220px; padding: 10px 14px 11px; border-radius: 14px; background: var(--bg-lighter, #fff); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: var(--whiteframe-shadow-4dp, 0 4px 14px #0002); font-size: 13px; line-height: 1.4; opacity: 0; transform: translateY(8px) scale(.96); transform-origin: calc(100% - 44px) 100%; transition: opacity .18s, transform .18s; pointer-events: none; }
   .bubble::after { content: ''; position: absolute; right: 38px; bottom: -6px; width: 12px; height: 12px; background: inherit; transform: rotate(45deg); border-radius: 0 0 3px 0; }
   .left .bubble { right: auto; left: 0; transform-origin: 44px 100%; }
   .below .bubble { bottom: auto; top: calc(100% + 10px); transform: translateY(-8px) scale(.96); transform-origin: calc(100% - 44px) 0; }
