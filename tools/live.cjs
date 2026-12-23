@@ -35,7 +35,10 @@ async function install(page, baseUrl, manifest) {
   await page.goto(`${baseUrl}/#/config`);
   await page.locator('mat-tab-header .mat-mdc-tab:has(mat-icon:has-text("extension"))').click();
   const uploader = page.locator('plugin-management input[type=file]');
-  await uploader.waitFor({ state: 'attached' });
+  // Super Productivity 20.4.0 has the upload in a "Community" sub-tab and lists plugins as rows; older versions show one page of cards.
+  const communityTab = page.locator('plugin-management [role=tab]', { hasText: 'Community' });
+  await uploader.or(communityTab).first().waitFor({ state: 'attached' });
+  if (await communityTab.count()) await communityTab.click();
   await uploader.setInputFiles(archive);
   // Consent is only automated for the explicitly selected local plugin in this isolated profile.
   await page.locator('dialog-confirm [e2e="confirmBtn"]').click();
@@ -43,9 +46,9 @@ async function install(page, baseUrl, manifest) {
     const input = document.querySelector('plugin-management input[type=file]');
     return input && input.value === '';
   });
-  const card = page.locator('plugin-management mat-card').filter({
+  const card = page.locator(`plugin-management [data-plugin-id="${manifest.id}"]`).or(page.locator('plugin-management mat-card').filter({
     has: page.locator('mat-card-title', { hasText: manifest.name }),
-  });
+  }));
   await card.waitFor();
   const toggle = card.getByRole('switch');
   if (await toggle.getAttribute('aria-checked') !== 'true') await toggle.click();
