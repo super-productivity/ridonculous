@@ -26,16 +26,27 @@ function installFakeApi({ todayStr = '2026-12-23', scenario = 'full' }) {
     // Biggest lie: 1m → 10m is a larger ratio but too small to count.
     archived.push(task('Quick fix', at(2026, 6, 1, 12), { timeEstimate: 15 * MIN, timeSpent: 90 * MIN, timeSpentOnDay: { '2026-07-01': 90 * MIN } }));
     archived.push(task('Tiny', at(2026, 6, 2, 12), { timeEstimate: MIN, timeSpent: 10 * MIN, timeSpentOnDay: { '2026-07-02': 10 * MIN } }));
-    // The day starts at 04:00: 02:30 on New Year's Day still belongs to 2026, and is later than 23:30.
+    // 04:45 is an early riser, not a night owl. The day starts at 04:00: 02:30 on New Year's Day still belongs to 2026, and is later than 23:30.
+    archived.push(task('Morning run', at(2026, 5, 3, 4, 45)));
     archived.push(task('Late', at(2026, 7, 1, 23, 30)));
     archived.push(task('Very late', at(2027, 0, 1, 2, 30)));
     // Peak day: four finished, and four "Won't do" that must not count.
     for (let i = 0; i < 4; i++) archived.push(task(`Peak ${i}`, at(2026, 8, 9, 10 + i), i === 0 ? { repeatCfgId: 'r2' } : {}));
     for (let i = 0; i < 9; i++) { const doneOn = at(2026, 9, 9, 10, i); archived.push(task(`Nope ${i}`, doneOn, { wontDoOn: doneOn })); }
+    // Ticked with its parent, or archived unfinished by an older app version: one tick, one task.
+    const together = at(2026, 1, 2, 12);
+    archived.push(task('Big one', together, { id: 'big', subTaskIds: ['swept'] }), task('Never done', together, { id: 'swept', parentId: 'big' }));
     // Restored from the archive: listed twice, finished once.
     archived.push(task('Restored', at(2026, 10, 2, 12), { id: 'restored' }));
     active.push(task('Restored', at(2026, 10, 2, 12), { id: 'restored' }));
     archived.push(task('Last year', at(2025, 5, 5, 12)));
+  }
+  if (scenario === 'names') {
+    // Blank subtasks, one name under several parents, and an estimate that was nearly right.
+    for (let i = 0; i < 6; i++) active.push(task('Write tests', at(2026, 1, 2 + i, 12)));
+    for (let i = 0; i < 3; i++) active.push(task(i ? 'Named' + i : ' ', at(2026, 3, 1, 12, i)));
+    active.push(task('', at(2026, 4, 4, 23, 50)));
+    active.push(task('Honest', at(2026, 4, 5, 12), { timeEstimate: 10 * HOUR, timeSpent: 10.25 * HOUR }));
   }
   if (scenario === 'single') active.push(task('Only one', at(2026, 5, 1, 12)));
   window.calls = [];
@@ -99,13 +110,13 @@ function installFakeApi({ todayStr = '2026-12-23', scenario = 'full' }) {
     // --- Receipt ---
     await page.locator('#to-receipt').click();
     const receipt = (await text(page, '.receipt')).replace(/\s+/g, ' ');
-    // Finished: goodbye 1, repeats 6, child 1, quick + tiny 2, late 2, peak 4, restored 1 = 17.
-    assert.match(receipt, /Your 2026 in tasks Served by: Past You Tasks finished 17 Time tracked 11h 40m Longest goodbye 100 days Black hole 10h Peak you 4 tasks Biggest lie 6× Groundhog day 6× Night shift 2:30 AM Returned unopened 9 TOTAL SO FAR 357 days/);
+    // Finished: goodbye 1, repeats 6, child 1, quick + tiny 2, early 1, late 2, peak 4, big one 1, restored 1 = 19.
+    assert.match(receipt, /Your 2026 in tasks Served by: Past You Tasks finished 19 Time tracked 11h 40m Longest goodbye 100 days Black hole 10h Peak you 4 tasks Biggest lie 6× Groundhog day 6× Night shift 2:30 AM Returned unopened 9 TOTAL SO FAR 357 days/);
     assert.doesNotMatch(receipt, /website|Quick fix|Cancel gym|Very late|Standup/, 'no task titles on the shareable receipt');
     await page.locator('#copy').click();
     await page.locator('#copy', { hasText: 'Copied' }).waitFor();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
-    assert.match(copied, /^GIFT RECEIPT: my 2026 in tasks\nTasks finished \.+ 17\n[^]*\nTOTAL SO FAR \.+ 357 days\nNo refunds\. No exchanges\.$/);
+    assert.match(copied, /^GIFT RECEIPT: my 2026 in tasks\nTasks finished \.+ 19\n[^]*\nTOTAL SO FAR \.+ 357 days\nNo refunds\. No exchanges\.$/);
     assert.doesNotMatch(copied, /website|Quick fix|Cancel gym|Very late|Standup/);
     await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(Error('denied')); });
     await page.locator('#copy').click();
@@ -137,6 +148,21 @@ function installFakeApi({ todayStr = '2026-12-23', scenario = 'full' }) {
     assert.equal(await page.locator('#year').inputValue(), '2026', 'January shows last year');
     await page.context().close();
 
+    page = await open({ scenario: 'names' });
+    await loaded(page);
+    assert.match((await reveal(page, 'groundhog')).all, /6 times you finished something called “Write tests”/, 'same name, not necessarily the same task');
+    assert.match((await reveal(page, 'peak')).all, /Named1 Named2 \(untitled\)/);
+    assert.match((await reveal(page, 'night')).all, /ticking off “\(untitled\)”/);
+    assert.equal(await page.locator('.present[data-present="lie"]').count(), 0, '2% over is not a lie');
+    // With reduced motion the next button is there at once, and still a double click must not skip a present.
+    await page.locator('#toggle-demo').click();
+    await page.locator('#lede', { hasText: 'Six presents from someone else’s year.' }).waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'title', 'focus survives the reload');
+    await page.locator('.present').first().click();
+    await page.locator('#next').dblclick();
+    assert.equal(await page.locator('.light.on').count(), 2);
+    await page.context().close();
+
     // --- Too little data ---
     page = await open({ scenario: 'none' });
     await loaded(page);
@@ -159,6 +185,7 @@ function installFakeApi({ todayStr = '2026-12-23', scenario = 'full' }) {
     assert.match(await text(page, '#footnote'), /made-up year/);
     await page.locator('#toggle-demo').click();
     await page.locator('#error').waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'retry');
     assert.equal(await page.locator('.present:visible').count(), 0, 'the made-up year is gone after going back to a failing read');
     await page.evaluate(() => { answers.getArchivedTasks = () => []; });
     await page.locator('#retry').click();
@@ -193,6 +220,30 @@ function installFakeApi({ todayStr = '2026-12-23', scenario = 'full' }) {
     await page.mouse.click(next.x + next.width / 2, next.y + next.height / 2);
     assert.notEqual(await text(page, '#reveal-title'), 'The Biggest Lie', 'the same spot works once the button shows');
     await page.context().close();
+
+    // --- A quick keyboard user reaches the next button, not the made-up year below it ---
+    page = await open({}, { reducedMotion: 'no-preference' });
+    await loaded(page);
+    await page.locator('.present').first().focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'next');
+    await page.context().close();
+
+    // --- Phones: the plugin frame is about 110px shorter than the screen, and the show has to start inside it ---
+    for (const viewport of [{ width: 360, height: 630 }, { width: 375, height: 554 }]) {
+      page = await open({}, { viewport });
+      await loaded(page);
+      await page.locator('.present').first().click();
+      for (let i = 0; i < 6; i++) {
+        const boxes = await page.evaluate(() => ['.toy', '.figure'].map(q => { const r = document.querySelector(q).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
+        assert.deepEqual(boxes, [true, true], `${await text(page, '#reveal-title')}: character and number are on screen at ${viewport.width}x${viewport.height}`);
+        await page.locator('#next').scrollIntoViewIfNeeded();
+        await page.locator('#next').click();
+      }
+      assert.ok(await page.locator('.printer').evaluate(e => e.getBoundingClientRect().top) >= 0, 'the receipt starts at its top');
+      await page.context().close();
+    }
 
     // --- Sound: silent until asked for, one voice at a time, audible and unclipped ---
     page = await open({}, { reducedMotion: 'no-preference' }, p => p.addInitScript(() => {
@@ -258,7 +309,7 @@ function installFakeApi({ todayStr = '2026-12-23', scenario = 'full' }) {
       await page.context().close();
     }
     assert.deepEqual(errors, []);
-    console.log(`PASS: facts, receipt, years, too little data, failed reads, motion, double click, sound (peaks ${Object.values(peaks).map(p => p.toFixed(2)).join('/')}), layout at ${widths.length} widths, standalone demo. Screenshots in ${os.tmpdir()}`);
+    console.log(`PASS: facts, receipt, years, too little data, failed reads, motion, double click, keyboard, phones, sound (peaks ${Object.values(peaks).map(p => p.toFixed(2)).join('/')}), layout at ${widths.length} widths, standalone demo. Screenshots in ${os.tmpdir()}`);
   } finally {
     await browser.close();
   }
