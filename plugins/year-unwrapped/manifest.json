@@ -1,0 +1,14 @@
+{
+  "id": "ridonculous-year-unwrapped",
+  "name": "Year Unwrapped",
+  "version": "0.1.0",
+  "description": "Your year in tasks as a pile of presents. Unwrap your biggest estimating lie, your longest goodbye and other true facts, then get a gift receipt.",
+  "manifestVersion": 1,
+  "minSupVersion": "20.0.0",
+  "iFrame": true,
+  "uiKit": true,
+  "icon": "icon.svg",
+  "hooks": [],
+  "permissions": ["getTasks", "getArchivedTasks", "getDayContext"],
+  "dataSharing": []
+}
