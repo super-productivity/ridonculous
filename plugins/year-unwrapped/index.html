@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Year Unwrapped</title>
+<style>
+/* Controls, type and surfaces come from the host's UI kit and theme. Only the presents, toys and receipt are drawn here. */
+:root { --surface:var(--card-bg, #fff); --ink:var(--text-color, #222); --muted:var(--text-color-muted, #666); --accent:var(--c-primary, #0056c9); --line:var(--divider-color, #ddd); --outline:#37474f; --cream:#fffaf0; }
+[hidden] { display:none !important; }
+body { background:var(--bg, #f8f8f7); color:var(--ink); font-family:var(--font-primary-stack, system-ui, sans-serif); }
+.page-header h1 { margin-bottom:0; }
+.page-header select { width:auto; }
+#sound[aria-pressed="false"] .on, #sound[aria-pressed="true"] .off { display:none; }
+.stage { background:var(--surface); border:1px solid var(--line); border-radius:var(--card-border-radius, 8px); overflow:hidden; }
+.stage[aria-busy="true"] { cursor:progress; }
+[tabindex="-1"]:focus { outline:none; }
+
+/* One fairy light per present. It lights up once that present is open. */
+.lights { display:flex; margin:-2px 0 0; height:44px; }
+.light { flex:1; position:relative; border-bottom:2px solid color-mix(in srgb, var(--ink) 45%, var(--surface)); border-radius:0 0 50% 50% / 0 0 100% 100%; height:20px; }
+.light::after { content:''; position:absolute; left:50%; bottom:-19px; width:12px; height:17px; margin-left:-6px; border-radius:40% 40% 50% 50%; background:color-mix(in srgb, var(--ink) 22%, var(--surface)); transition:background .4s, box-shadow .4s; }
+.light.on::after { background:var(--glow); box-shadow:0 0 14px 3px color-mix(in srgb, var(--glow) 65%, transparent); }
+.all-on .light::after { animation:twinkle 1.6s ease-in-out infinite alternate; }
+.all-on .light:nth-child(even)::after { animation-delay:-.8s; }
+
+/* The pile */
+.lede { margin:8px 20px 0; text-align:center; color:var(--muted); }
+.pile { padding:64px 20px 28px; background:linear-gradient(transparent calc(100% - 158px), color-mix(in srgb, var(--ink) 7%, var(--surface)) 0); }
+.pile-row { display:flex; justify-content:center; align-items:flex-end; gap:22px; }
+.pile-row + .pile-row { margin-top:-64px; gap:54px; position:relative; }
+.present { display:block; position:relative; width:var(--w); min-height:0; padding:0; border:0; border-radius:6px; background:none; flex-shrink:0; }
+.present:hover:not(:disabled), .present:active:not(:disabled) { background:none; }
+.present svg { display:block; width:100%; height:auto; overflow:visible; pointer-events:none; }
+.present:not(.opened) svg { animation:rattle 11s var(--wait) infinite; transform-origin:50% 100%; } /* something in there wants out */
+.present:not(.opened):hover svg { animation:shake .5s ease-in-out; }
+.eyes { transform-box:fill-box; transform-origin:center; animation:blink 5.3s 3s infinite; }
+.tag { position:absolute; left:50%; top:var(--tag-top, 52%); padding:4px 10px 5px; border:1.5px solid var(--outline); border-radius:3px; background:var(--cream); color:var(--outline); font-size:12px; line-height:1.25; font-weight:600; white-space:nowrap; transform:translateX(-50%) rotate(var(--tilt, -4deg)); }
+.tag small { display:block; font-size:11px; font-weight:400; }
+.pile-actions { padding:0 20px 22px; background:color-mix(in srgb, var(--ink) 7%, var(--surface)); display:flex; justify-content:center; }
+
+/* Drawing styles shared by the pile and the unboxing */
+.o { stroke:var(--outline); stroke-width:2.5; stroke-linejoin:round; stroke-linecap:round; }
+.n { fill:none; }
+.paper { fill:var(--paper); }
+.ribbon { fill:var(--ribbon); }
+.shade { fill:#000; opacity:.12; }
+.cream { fill:var(--cream); }
+.dark { fill:var(--outline); }
+.thin { stroke:#78909c; } .knob { fill:#78909c; } /* bare lines need to read on light and dark walls */
+
+/* Unwrapping one present. Every resting style is the final frame, so no animation means "already open". */
+.reveal { display:grid; grid-template-columns:minmax(0, 5fr) minmax(0, 6fr); }
+.unboxing { background:linear-gradient(transparent 86%, color-mix(in srgb, var(--ink) 8%, transparent) 0), color-mix(in srgb, var(--paper) 16%, var(--surface)); display:flex; align-items:flex-end; min-width:0; }
+.reveal { min-height:500px; }
+.unboxing svg { display:block; width:100%; height:auto; overflow:visible; }
+.lid { transform:translate(119px, 54px) rotate(74deg); }
+.scrap { fill:var(--paper); transform:translate(var(--x), 132px) rotate(var(--r)); }
+.play .gift { animation:shake .6s ease-in-out; }
+.play .lid { animation:lid-off .75s .6s cubic-bezier(.3,.6,.5,1) backwards; }
+.play .toy { animation:pop .7s .85s cubic-bezier(.3,1.5,.5,1) backwards; }
+.play .scrap { animation:scrap .9s .68s ease-out backwards; }
+.story { padding:36px 32px 28px; display:flex; flex-direction:column; align-items:flex-start; min-width:0; }
+.story > * { max-width:100%; }
+.play .story > * { animation:arrive .45s 1.15s ease-out backwards; }
+.play .story .figure { animation:land .4s 1.35s cubic-bezier(.3,1.5,.5,1) backwards; transform-origin:0 60%; }
+.play .story .figure ~ * { animation-delay:1.6s; }
+.play .story .line { animation-delay:var(--punch); }
+.play .story .actions { animation-name:arrive-clickable; } /* a double click on a present must not land on a button that isn't visible yet */
+.from { margin:0 0 2px; color:var(--muted); font-size:var(--font-size-sm, 13px); }
+.story h2 { margin-bottom:14px; }
+.figure { margin:0; font-size:clamp(44px, 8vw, 68px); line-height:1.05; font-weight:700; letter-spacing:-.03em; font-variant-numeric:tabular-nums; color:var(--text-color-most-intense, var(--ink)); }
+.figure-label { margin:6px 0 16px; color:var(--muted); }
+.task-title { margin:0 0 18px; font-size:var(--font-size-lg, 18px); line-height:1.35; font-weight:600; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+.exhibit { width:100%; margin-bottom:18px; }
+.line { margin:0 0 24px; }
+.story .actions { width:100%; margin-top:auto; justify-content:flex-start; }
+
+.bar-label { display:flex; justify-content:space-between; font-size:var(--font-size-sm, 13px); color:var(--muted); }
+.bar { height:18px; margin:3px 0 10px; min-width:3px; border-radius:2px; background:var(--muted); }
+.bar.actual { background:var(--paper); }
+.play .bar.actual { animation:grow 1.5s 1.9s cubic-bezier(.5,0,.6,1) backwards; }
+.span { display:flex; justify-content:space-between; font-size:var(--font-size-sm, 13px); color:var(--muted); border-top:3px dotted var(--paper); padding-top:8px; }
+.titles { margin:0; padding:0; list-style:none; }
+.titles li { padding:5px 0; border-bottom:1px solid var(--line); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.titles li:last-child { border:0; color:var(--muted); }
+.tallies { display:flex; flex-wrap:wrap; gap:7px 9px; }
+.tallies svg { width:24px; height:22px; stroke:var(--ink); stroke-width:2; stroke-linecap:round; fill:none; }
+.play .tallies svg { animation:arrive .15s calc(1.9s + var(--i) * 45ms) backwards; }
+
+/* The receipt is a printed object, so like the presents it keeps its own paper colour in every theme. */
+.receipt-view { background:color-mix(in srgb, var(--ink) 7%, var(--surface)); padding:26px 16px 24px; display:flex; flex-direction:column; align-items:center; }
+.printer { width:min(100%, 372px); height:14px; border-radius:7px; background:var(--outline); position:relative; z-index:1; }
+.feed { width:min(100%, 360px); margin-top:-7px; overflow:hidden; padding:0 10px 18px; }
+.receipt { background:var(--cream); color:var(--outline); padding:30px 22px 18px; font-family:var(--font-mono-stack, ui-monospace, Consolas, monospace); font-size:13px; line-height:1.5; position:relative; filter:drop-shadow(0 2px 4px #0004); }
+.receipt::after { content:''; position:absolute; left:0; right:0; top:100%; height:8px; background:linear-gradient(135deg, var(--cream) 50%, transparent 50%) 0 0 / 12px 8px, linear-gradient(225deg, var(--cream) 50%, transparent 50%) 0 0 / 12px 8px; }
+.play .receipt { animation:print 2.6s steps(26) backwards; }
+.receipt h2 { margin:0; text-align:center; color:inherit; font-size:20px; font-weight:700; letter-spacing:.02em; }
+.receipt p { margin:0; text-align:center; }
+.receipt dl { margin:14px 0; padding:12px 0; border:dashed var(--outline); border-width:1.5px 0; }
+.receipt dl > div { display:flex; align-items:baseline; gap:6px; }
+.receipt dl > div::before { content:''; order:1; flex:1; border-bottom:1.5px dotted color-mix(in srgb, var(--outline) 45%, transparent); }
+.receipt dd { order:2; margin:0; font-weight:700; }
+.receipt .total { font-size:18px; font-weight:700; display:flex; justify-content:space-between; margin-bottom:14px; }
+.barcode { display:block; width:min(200px, 100%); height:42px; margin:14px auto 2px; }
+.safe { margin:14px 0 16px; color:var(--muted); font-size:var(--font-size-sm, 13px); text-align:center; }
+.receipt-view .actions { justify-content:center; }
+
+.empty { text-align:center; padding:34px 20px 40px; }
+.empty svg { width:190px; height:auto; }
+.empty p { max-width:380px; margin:12px auto 18px; color:var(--muted); }
+.notice { margin-bottom:16px; }
+.page-footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 16px; margin-top:12px; color:var(--muted); font-size:var(--font-size-sm, 13px); }
+.page-footer p { margin:0; }
+
+@keyframes shake { 0%,100% { transform:rotate(0); } 20%,60% { transform:rotate(-3deg); } 40%,80% { transform:rotate(3deg); } }
+@keyframes rattle { 0%,3.5%,100% { transform:rotate(0); } .7%,2.1% { transform:rotate(-2deg); } 1.4%,2.8% { transform:rotate(2deg); } }
+@keyframes blink { 0%,96%,100% { transform:scaleY(1); } 98% { transform:scaleY(.1); } }
+@keyframes lid-off { from { transform:none; } 40% { transform:translate(36px, -118px) rotate(24deg); } }
+@keyframes pop { from { transform:translateY(96px) scale(.75); } }
+@keyframes scrap { from { opacity:0; transform:translate(0, 0); } 10% { opacity:1; } 45% { transform:translate(calc(var(--x) * .6), var(--y)) rotate(90deg); } }
+@keyframes nose { from { transform:scaleX(.15); } }
+@keyframes arrive { from { opacity:0; transform:translateY(8px); } }
+@keyframes arrive-clickable { from { opacity:0; pointer-events:none; } }
+@keyframes land { from { opacity:0; transform:scale(.6); } }
+@keyframes grow { from { width:0; } }
+@keyframes print { from { transform:translateY(-101%); } }
+@keyframes twinkle { to { opacity:.45; } }
+.play .nose { animation:nose 1.5s 1.9s cubic-bezier(.5,0,.6,1) backwards; }
+
+@media (max-width:660px) {
+ .pile { padding:56px 12px 24px; display:grid; grid-template-columns:1fr 1fr; gap:46px 14px; align-items:end; justify-items:center; background:none; }
+ .pile-row { display:contents; }
+ .present { width:min(var(--w), 100%); }
+ .pile-actions { background:none; }
+ .reveal { grid-template-columns:minmax(0, 1fr); }
+ .reveal { min-height:0; }
+ .unboxing { padding-top:18px; justify-content:center; }
+ .unboxing svg { width:min(100%, 280px); }
+ .story { padding:22px 18px 20px; }
+}
+@media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+
+/* Opened as a plain file there is no host, so this stands in for the UI kit. */
+@layer preview {
+ .standalone { color-scheme:light dark; --bg:light-dark(#f8f8f7, #131314); --card-bg:light-dark(#fff, #242426); --text-color:light-dark(#222, #e6e6e6); --text-color-muted:light-dark(#666, #a0a0a0); --divider-color:light-dark(#ddd, #3d3d40); --c-primary:light-dark(#0056c9, #6aa5f2); --c-contrast:light-dark(#fff, #111); }
+ .standalone *, .standalone *::before, .standalone *::after { box-sizing:border-box; }
+ .standalone body { margin:0; font-size:14px; line-height:1.5; }
+ .standalone h1, .standalone h2 { line-height:1.25; margin-top:0; font-weight:600; }
+ .standalone h1 { font-size:24px; } .standalone h2 { font-size:20px; }
+ .standalone .page { max-width:800px; margin:auto; padding:16px; }
+ .standalone .page-header { display:flex; align-items:center; gap:16px; margin-bottom:16px; }
+ .standalone .page-header h1 { flex:1; }
+ .standalone button { display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:0 16px; border:1px solid var(--line); border-radius:4px; background:transparent; color:var(--ink); font:inherit; font-weight:500; cursor:pointer; }
+ .standalone .btn-primary { background:var(--accent); border-color:transparent; color:var(--c-contrast); }
+ .standalone .btn-text, .standalone .btn-icon { border-color:transparent; }
+ .standalone .btn-icon { width:40px; padding:0; border-radius:50%; }
+ .standalone select { min-height:40px; padding:0 12px; font:inherit; }
+ .standalone .actions { display:flex; flex-wrap:wrap; gap:8px; }
+ .standalone :focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+ .standalone .callout { padding:12px 16px; border:1px solid var(--line); border-radius:8px; background:var(--surface); }
+}
+</style>
+</head>
+<body>
+<!-- Wrapping-paper patterns, kept outside any hidden view so every present can use them. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <pattern id="p-dots" width="22" height="22" patternUnits="userSpaceOnUse"><g fill="#fff" opacity=".75"><circle cx="6" cy="6" r="3"/><circle cx="17" cy="17" r="3"/></g></pattern>
+  <pattern id="p-stripes" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="7" height="18" fill="#fff" opacity=".22"/></pattern>
+  <pattern id="p-stars" width="34" height="34" patternUnits="userSpaceOnUse"><g fill="#fff3c4"><path d="M9 4l1.6 4.4L15 10l-4.4 1.6L9 16l-1.6-4.4L3 10l4.4-1.6Z"/><circle cx="26" cy="25" r="1.8"/><circle cx="25" cy="7" r="1.2"/><circle cx="8" cy="27" r="1.2"/></g></pattern>
+  <pattern id="p-zigzag" width="20" height="16" patternUnits="userSpaceOnUse"><path d="M0 12 10 4 20 12" fill="none" stroke="#fff" stroke-width="3" opacity=".5"/></pattern>
+  <pattern id="p-plus" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M7 3v8M3 7h8M19 15v8M15 19h8" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/></pattern>
+  <pattern id="p-plain" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M0 9h26M14 29h26" stroke="#000" stroke-width="1" opacity=".1"/></pattern>
+ </defs>
+</svg>
+<main class="page">
+ <header class="page-header">
+  <h1 id="title" tabindex="-1">Year Unwrapped</h1>
+  <select id="year" aria-label="Year to unwrap" hidden></select>
+  <button class="btn-icon" id="sound" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="on" d="M16 8q4 4 0 8m3-11q6 7 0 14"/><path class="off" d="m17 9 5 6m0-6-5 6"/></g></svg></button>
+ </header>
+ <div class="callout callout--danger notice" id="error" role="alert" hidden><p id="error-text"></p><button id="retry">Try again</button></div>
+ <section class="stage" id="stage" aria-busy="true">
+  <div class="lights" id="lights" role="img" hidden></div>
+  <section id="pile-view" aria-labelledby="title">
+   <p class="lede" id="lede">Fetching your year from the attic…</p>
+   <div class="pile" id="pile" hidden></div>
+   <div class="empty" id="empty" hidden></div>
+   <div class="pile-actions" id="pile-actions" hidden><button class="btn-primary" id="to-receipt">Print the gift receipt</button></div>
+  </section>
+  <section class="reveal" id="reveal-view" aria-labelledby="reveal-title" hidden></section>
+  <section class="receipt-view" id="receipt-view" aria-labelledby="receipt-title" hidden></section>
+ </section>
+ <footer class="page-footer"><p id="footnote"></p><button class="btn-text" id="toggle-demo" hidden></button></footer>
+</main>
+
+<script>
+'use strict';
+const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
+const READ_TIMEOUT = 30000;
+const $ = id => document.getElementById(id);
+
+// ---------- Facts: pure functions from tasks to presents ----------
+
+const pad = n => String(n).padStart(2, '0');
+/** Logical day (YYYY-MM-DD) of a timestamp, honouring the user's start-of-next-day offset. */
+const dayOf = (ts, offsetMs) => {
+  const d = new Date(ts - offsetMs);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
+const plural = (n, word) => `${n.toLocaleString('en-US')} ${word}${n === 1 ? '' : 's'}`;
+const duration = ms => {
+  const mins = Math.max(1, Math.round(ms / MIN));
+  const h = Math.floor(mins / 60), m = mins % 60;
+  return [h && `${h.toLocaleString('en-US')}h`, m && `${m}m`].filter(Boolean).join(' ');
+};
+const dateText = (day, year, options = {}) => {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', ...(String(y) !== year && { year: 'numeric' }), ...options });
+};
+/** The item with the highest score; the first one wins a tie. */
+const best = (items, score) => items.reduce((top, item) => {
+  const s = score(item);
+  return !top || s > top.score ? { item, score: s } : top;
+}, null);
+const groupBy = (items, key) => {
+  const groups = new Map();
+  for (const item of items) {
+    const k = key(item);
+    if (groups.has(k)) groups.get(k).push(item); else groups.set(k, [item]);
+  }
+  return [...groups.values()];
+};
+/** Super Productivity marks "Won't do" as done; it only counts while it matches the finish time. */
+const isWontDo = t => t.wontDoOn != null && t.wontDoOn === t.doneOn;
+const nameOf = t => t.title?.trim() || '(untitled)'; // the app keeps subtasks that were never named
+const firstLine = (score, lines) => lines.find(([min]) => score >= min)[1];
+
+const LIE_LINES = [[10, 'That is not an estimate. That is fan fiction.'], [3, 'Optimism is a muscle, and yours is enormous.'], [0, 'Close enough to say it with a straight face.']];
+// Orbital periods in days.
+const GOODBYE_LINES = [[687, 'Mars went all the way around the Sun. Your task stayed put.'], [365, 'The Earth went all the way around the Sun. Your task stayed put.'], [225, 'Venus went all the way around the Sun. Your task stayed put.'], [88, 'Mercury went all the way around the Sun. Your task stayed put.'], [28, 'The Moon went all the way around the Earth. Your task stayed put.'], [0, 'It just needed a little time to say goodbye.']];
+const GROUNDHOG_LINES = [[100, 'At this point it should be paying rent.'], [30, 'You two should really get matching jackets.'], [0, 'And something tells us it will be back.']];
+
+/** Each present is opened only if the year has enough data to make its joke true. */
+const PRESENTS = [
+  {
+    key: 'goodbye', from: 'The Backlog', title: 'The Long Goodbye',
+    build({ done, offsetMs, year }) {
+      // Repeating tasks are created fresh each time, so their age says nothing.
+      const top = best(done.filter(t => !t.repeatCfgId && t.created), t => daysBetween(dayOf(t.created, offsetMs), dayOf(t.doneOn, offsetMs)));
+      if (!top || top.score < 7) return null;
+      return {
+        figure: plural(top.score, 'day'), label: 'from writing it down to getting it done', task: nameOf(top.item),
+        span: [`Added ${dateText(dayOf(top.item.created, offsetMs), year)}`, `Done ${dateText(dayOf(top.item.doneOn, offsetMs), year)}`],
+        line: firstLine(top.score, GOODBYE_LINES), receipt: ['Longest goodbye', plural(top.score, 'day')],
+      };
+    },
+  },
+  {
+    key: 'hole', from: 'The Clock', title: 'The Black Hole',
+    build({ roots, trackedIn, tracked }) {
+      const top = best(roots, trackedIn);
+      if (!top || top.score < HOUR) return null;
+      const share = Math.round(top.score / tracked * 100);
+      const km = Math.round(top.score / HOUR * 5);
+      return {
+        figure: duration(top.score), label: `swallowed by a single task${share >= 1 && share < 100 ? `, ${share}% of all the time you tracked` : ''}`, task: nameOf(top.item),
+        line: `At a gentle stroll you could have walked ${km.toLocaleString('en-US')} km instead.${top.item.isDone ? '' : ' And it still isn’t finished.'}`,
+        receipt: ['Black hole', duration(top.score)],
+      };
+    },
+  },
+  {
+    key: 'peak', from: 'Your Best Day', title: 'Peak You',
+    build({ done, offsetMs, year }) {
+      const top = best(groupBy(done, t => dayOf(t.doneOn, offsetMs)), day => day.length);
+      if (!top || top.score < 3) return null;
+      // Name what was special about the day: subtasks, routine and untitled tasks come last.
+      const repeats = new Map(groupBy(done, nameOf).map(group => [nameOf(group[0]), group.length]));
+      const dull = t => (t.title?.trim() ? 0 : 4) + (t.repeatCfgId || repeats.get(nameOf(t)) > 1 ? 2 : 0) + (t.parentId ? 1 : 0);
+      const titles = [...top.item].sort((a, b) => dull(a) - dull(b)).slice(0, 3).map(nameOf);
+      const rest = top.score - titles.length;
+      return {
+        figure: `${top.score} tasks`, label: `finished on ${dateText(dayOf(top.item[0].doneOn, offsetMs), year, { weekday: 'long' })}`,
+        titles: [...titles, ...(rest ? [`and ${rest} more`] : [])],
+        line: 'What did you have for breakfast, and can you have it again?', receipt: ['Peak you', `${top.score} tasks`],
+      };
+    },
+  },
+  {
+    key: 'lie', from: 'Your Estimates', title: 'The Biggest Lie',
+    build({ done }) {
+      // A parent's estimate only covers its open subtasks, so it can't be compared with its time.
+      const top = best(done.filter(t => !t.subTaskIds?.length && t.timeEstimate > 0 && t.timeSpent - t.timeEstimate >= 15 * MIN && t.timeSpent >= t.timeEstimate * 1.5), t => t.timeSpent / t.timeEstimate);
+      if (!top) return null;
+      const times = `${top.score >= 10 ? Math.round(top.score).toLocaleString('en-US') : Number(top.score.toFixed(1))}×`;
+      return {
+        figure: times, label: 'as long as you said it would take', task: nameOf(top.item),
+        bars: [['You said', duration(top.item.timeEstimate), 100 / top.score], ['It took', duration(top.item.timeSpent), 100]],
+        line: firstLine(top.score, LIE_LINES), punch: '3.5s', receipt: ['Biggest lie', times],
+      };
+    },
+  },
+  {
+    key: 'groundhog', from: 'Your Routine', title: 'Groundhog Day',
+    build({ done }) {
+      const named = done.filter(t => t.title?.trim());
+      const top = best(groupBy(named, t => t.repeatCfgId || t.title.trim().toLowerCase()), group => group.length);
+      if (!top || top.score < 5) return null;
+      return {
+        figure: `${top.score.toLocaleString('en-US')} times`, label: top.item[0].repeatCfgId ? 'you finished the very same task' : 'you finished something called', task: nameOf(best(top.item, t => t.doneOn).item),
+        tally: top.score, line: firstLine(top.score, GROUNDHOG_LINES), punch: `${2.2 + Math.min(top.score, 200) / 5 * .045}s`, receipt: ['Groundhog day', `${top.score.toLocaleString('en-US')}×`],
+      };
+    },
+  },
+  {
+    key: 'night', from: 'Your Bedtime', title: 'The Night Shift',
+    build({ done, offsetMs, year }) {
+      // Minutes on a clock that runs from 04:00 to 04:00: 03:00 is later than 23:00, and 04:30 is an early riser.
+      const lateness = t => { const d = new Date(t.doneOn); return (d.getHours() + (d.getHours() < 4 ? 24 : 0)) * 60 + d.getMinutes(); };
+      const top = best(done, lateness);
+      if (!top || top.score < 22 * 60) return null;
+      const time = new Date(top.item.doneOn).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      return {
+        figure: time, label: `on the night of ${dateText(dayOf(top.item.doneOn, Math.max(offsetMs, top.score >= 24 * 60 ? 4 * HOUR : 0)), year)}, you were ticking off`, task: nameOf(top.item),
+        line: top.score >= 24 * 60 ? 'Nothing good gets done at this hour. This did, apparently.' : 'Your bed was right there.', receipt: ['Night shift', time],
+      };
+    },
+  },
+];
+
+function unwrapYear({ tasks, offsetMs }, year) {
+  const byId = new Map(tasks.map(t => [t.id, t]));
+  // Finished in the same millisecond as its parent means one tick for both. Older app versions also archived unfinished subtasks that way.
+  const isSweptAlong = t => t.parentId && byId.get(t.parentId)?.doneOn === t.doneOn;
+  const finished = tasks.filter(t => t.isDone && t.doneOn && !isSweptAlong(t) && dayOf(t.doneOn, offsetMs).startsWith(`${year}-`));
+  const done = finished.filter(t => !isWontDo(t));
+  // A parent's tracked time already includes its subtasks, so only top-level tasks are summed.
+  const roots = tasks.filter(t => !t.parentId || !byId.has(t.parentId));
+  const trackedIn = t => Object.entries(t.timeSpentOnDay || {}).reduce((sum, [day, ms]) => day.startsWith(`${year}-`) ? sum + (ms || 0) : sum, 0);
+  const tracked = roots.reduce((sum, t) => sum + trackedIn(t), 0);
+  const facts = { done, roots, trackedIn, tracked, offsetMs, year };
+  const presents = PRESENTS.flatMap(({ build, ...present }) => { const content = build(facts); return content ? [{ ...present, ...content }] : []; });
+  return { done: done.length, wontDo: finished.length - done.length, tracked, presents };
+}
+
+/** Years with finished tasks plus the current one, newest first. */
+const yearsIn = ({ tasks, todayStr, offsetMs }) => [...new Set([todayStr.slice(0, 4), ...tasks.filter(t => t.isDone && t.doneOn && !isWontDo(t)).map(t => dayOf(t.doneOn, offsetMs).slice(0, 4))])].sort().reverse();
+/** In January people want last year's presents, not three tasks from this week. */
+const defaultYear = ({ todayStr }, years) => {
+  const last = String(todayStr.slice(0, 4) - 1);
+  return todayStr.slice(5, 7) === '01' && years.includes(last) ? last : todayStr.slice(0, 4);
+};
+
+// ---------- A made-up year, for the standalone demo and for showing the plugin off without real titles ----------
+
+function madeUpYear(now = new Date()) {
+  const year = now.getMonth() === 11 ? now.getFullYear() : now.getFullYear() - 1;
+  const at = (month, day, h = 12, m = 0) => new Date(year, month - 1, day, h, m).getTime();
+  const tasks = [];
+  const add = (title, doneOn, { created = doneOn - 2 * DAY, est = 0, spent = 0, ...rest } = {}) => tasks.push({ id: `demo-${tasks.length}`, title, created, isDone: Boolean(doneOn), doneOn, timeEstimate: est, timeSpent: spent, timeSpentOnDay: spent ? { [dayOf(doneOn, 0)]: spent } : {}, subTaskIds: [], ...rest });
+  const chores = ['Reply to Sam', 'Pay the electricity bill', 'Update the roadmap', 'Review the pull request', 'Order printer paper', 'Prepare Monday’s slides', 'Call the plumber', 'Clean up the inbox', 'Back up the laptop', 'Send the invoice', 'Fix the login typo', 'Book the train', 'Write meeting notes'];
+  let workday = 0;
+  for (let i = 0; i < 365; i++) {
+    const d = new Date(year, 0, 1 + i, 10);
+    if (d.getDay() % 6 === 0) continue;
+    workday++;
+    if (workday % 9 < 5 && workday <= 257) add('Water the office plant', d.getTime(), { created: d.getTime() - HOUR, repeatCfgId: 'demo-plant' });
+    for (let n = 0; n < 1 + workday % 3; n++) add(chores[(workday * 5 + n * 4) % chores.length], d.getTime() + n * 2 * HOUR, { est: 30 * MIN, spent: (12 + (workday * 7 + n * 11) % 32) * MIN });
+  }
+  add('Quick fix: printer driver', at(5, 19, 17), { est: 15 * MIN, spent: 9 * HOUR + 20 * MIN });
+  add('Cancel the gym membership', at(12, 1, 16), { created: at(2, 2) });
+  add('Rename final_v2_FINAL(3).pdf', at(4, 9, 3, 12), { created: at(4, 8, 23) });
+  ['Finally answer everyone', 'Tidy the desk', 'Hand over the project', 'Set the out-of-office', 'Return the library books', 'Descale the coffee machine', 'Close 40 browser tabs', 'Submit the expenses', 'Label the mystery cables', 'Delete old screenshots', 'Say thank you to Kim', 'Water the plant twice'].forEach((title, i) => add(title, at(12, 18, 9 + i / 2 | 0, i % 2 * 30)));
+  add('Redesign my personal website', null, { created: at(1, 6), spent: 0, timeSpent: 61 * HOUR + 20 * MIN, timeSpentOnDay: Object.fromEntries(Array.from({ length: 23 }, (_, i) => [dayOf(at(1 + i % 11, 3 + i), 0), 160 * MIN])) });
+  for (let i = 0; i < 9; i++) add(`Learn the ukulele, part ${i + 1}`, at(3, 1 + i), { wontDoOn: at(3, 1 + i) });
+  return { tasks, todayStr: `${year}-12-31`, offsetMs: 0 };
+}
+
+// ---------- Drawings (static markup only; task titles never go through innerHTML) ----------
+
+const LOOKS = {
+  lie: { paper: '#d8503f', ribbon: '#fff3dc', pattern: 'dots', w: 158, h: 118, tilt: -5 },
+  goodbye: { paper: '#c69c6a', glow: '#f0b878', ribbon: '#7d5c3c', ribbonW: 6, pattern: 'plain', w: 186, h: 176, tilt: 4 },
+  hole: { paper: '#34506b', glow: '#8cc4ee', ribbon: '#e8b23c', pattern: 'stars', w: 156, h: 226, tilt: -3 },
+  peak: { paper: 'var(--accent)', ribbon: '#fff3dc', pattern: 'zigzag', w: 178, h: 192, tilt: 3 },
+  groundhog: { paper: '#e3a72f', ribbon: '#d8503f', pattern: 'plus', w: 176, h: 104, tilt: 3 },
+  night: { paper: '#2f6f57', glow: '#3fb588', ribbon: '#e8b23c', pattern: 'stripes', w: 144, h: 126, tilt: -4 },
+};
+const eyes = (x, y, gap = 11) => `<g class="eyes"><circle cx="${x - gap}" cy="${y}" r="3.6" class="dark"/><circle cx="${x + gap}" cy="${y}" r="3.6" class="dark"/></g>`;
+const smile = (x, y) => `<path class="o n" d="M${x - 5} ${y}q5 5 10 0"/>`;
+const cheeks = (x, y, gap = 20) => `<g fill="#f48fb1" opacity=".6"><ellipse cx="${x - gap}" cy="${y}" rx="5" ry="3"/><ellipse cx="${x + gap}" cy="${y}" rx="5" ry="3"/></g>`;
+// Every toy stands on its own origin (0,0 = bottom centre) and is about 110 units tall.
+const TOYS = {
+  lie: `<path class="o dark" d="M-7-104h14v10H-7Z"/><circle class="o cream" cy="-50" r="45"/><path class="o n" d="M0-88v6M0-18v6M-38-50h6M38-50h-6"/>${eyes(4, -62)}${smile(10, -32)}<path class="o nose" fill="#f2b896" d="M8-54-104-62q-8 5 0 12L8-42q6-6 0-12Z"/>`,
+  goodbye: `<path class="o" fill="#e9cf9f" d="M-58-6q-2-10 12-12h64q8-8 8-34 0-20 16-20t16 20q0 46-34 46Z"/><path class="o n thin" d="M39-71 31-94M51-71l7-23"/><circle class="knob" cx="31" cy="-96" r="4.5"/><circle class="knob" cx="58" cy="-96" r="4.5"/><circle class="o" fill="#c4694f" cx="-14" cy="-46" r="35"/><path class="o n" d="M-14-46q0-9 8-9 12 0 12 13 0 16-18 16-22 0-22-23 0-24 24-24"/>${smile(46, -46)}`,
+  hole: `<path class="n" stroke="#e8892c" stroke-width="9" stroke-linecap="round" d="M-62-42A62 15 0 0 1 62-64" /><circle cy="-52" r="38" fill="#1c262b" stroke="#e8b23c" stroke-width="4"/><g class="eyes"><g fill="#fff"><circle cx="-12" cy="-62" r="8"/><circle cx="12" cy="-62" r="8"/></g><circle class="dark" cx="-10" cy="-61" r="4"/><circle class="dark" cx="14" cy="-61" r="4"/></g><path class="n" stroke="#e8892c" stroke-width="9" stroke-linecap="round" d="M-62-42Q-10-14 62-64"/><path class="n" stroke="#ffd98a" stroke-width="3" stroke-linecap="round" d="M-54-38Q-8-18 52-56"/>`,
+  peak: `<path class="o n thin" d="M0-88v-30"/><path class="o" fill="#d8503f" d="M0-118 28-109 0-100Z"/><path class="o" fill="#9db4c0" d="M-66 0-8-86q8-9 16 0L66 0Z"/><path class="o cream" d="M-26-59-8-86q8-9 16 0l18 27-12 8-9-9-9 10-9-9-8 8Z"/>${cheeks(0, -22, 22)}${eyes(0, -31)}${smile(0, -22)}`,
+  groundhog: `<circle class="o" fill="#a8764f" cx="-30" cy="-84" r="11"/><circle class="o" fill="#a8764f" cx="30" cy="-84" r="11"/><path class="o" fill="#b98659" d="M-42 0v-48q0-48 42-48t42 48V0Z"/><ellipse cy="-40" rx="25" ry="20" fill="#e9cf9f"/>${eyes(0, -62, 17)}<path class="dark" d="M-7-54h14l-7 8Z"/><path class="o cream" d="M-7-38H7v12H-7ZM0-38v12"/><path class="o n" d="M-16-42q8 6 16 4 8 2 16-4"/>${cheeks(0, -46, 32)}`,
+  night: `<path class="o" fill="#ffe9a8" d="M22-100A50 50 0 1 0 38-20 42 42 0 0 1 22-100Z"/><g fill="#fff" class="o"><circle cx="-24" cy="-56" r="9"/><circle cx="-2" cy="-52" r="9"/></g><circle class="dark" cx="-23" cy="-55" r="3.5"/><circle class="dark" cx="-1" cy="-51" r="3.5"/><path class="o n" d="M-32-43q6 4 12 2M-10-39q6 4 12 1M-20-28q6-4 11 0"/><path class="o" fill="#2f6f57" d="M-34-86Q-10-128 40-104q12 8 14 26-14-14-26-12Q0-104-34-86Z"/><circle class="o cream" cx="54" cy="-74" r="8"/>`,
+};
+const BOW = `<path class="o ribbon" d="M0 0C-7-32-46-36-43-15-41 0-14 2 0 0ZM0 0C7-32 46-36 43-15 41 0 14 2 0 0Z"/><path class="o n" d="M-9-7q-10-9-20-8M9-7q10-9 20-8"/><rect class="o ribbon" x="-8" y="-11" width="16" height="13" rx="4"/>`;
+/** Wrapping-paper rectangle with its pattern and a vertical ribbon in the middle. */
+const wrapped = (x, y, w, h, look) => {
+  const r = look.ribbonW || 18;
+  return `<rect class="paper" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="url(#p-${look.pattern})"/><rect class="ribbon" x="${x + w / 2 - r / 2}" y="${y}" width="${r}" height="${h}"/><path class="o n" d="M${x + w / 2 - r / 2} ${y}v${h}m${r} 0v${-h}"/>`;
+};
+const outline = (x, y, w, h) => `<rect class="o n" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/>`;
+const LID = 26;
+const lid = (w, look) => `${wrapped(-w / 2 - 7, 0, w + 14, LID, look)}<rect class="shade" x="${-w / 2 - 7}" y="${LID - 7}" width="${w + 14}" height="7"/>${outline(-w / 2 - 7, 0, w + 14, LID)}${BOW}`;
+
+function presentDrawing(key, isOpen) {
+  const look = LOOKS[key], { w, h } = look, cx = w / 2 + 9, top = 38, body = top + LID - 2;
+  const box = `${wrapped(9, body, w, h - LID, look)}<rect class="shade" x="9" y="${body}" width="${w}" height="8"/>${outline(9, body, w, h - LID)}`;
+  const inside = `<rect class="o paper" x="12" y="${body - 11}" width="${w - 6}" height="20"/><rect x="12" y="${body - 11}" width="${w - 6}" height="20" opacity=".45"/>`;
+  return `<svg viewBox="0 0 ${w + 18} ${top + h}" aria-hidden="true">${isOpen
+    ? `${inside}<g transform="translate(${cx} ${body + 6}) scale(.8)">${TOYS[key]}</g>${box}`
+    : `${box}<g transform="translate(${cx} ${top})">${lid(w, look)}</g>`}</svg>`;
+}
+
+function unboxingDrawing(key) {
+  const look = LOOKS[key], w = 156, h = 132, x = 62, y = 166, cx = x + w / 2;
+  const scraps = Array.from({ length: 11 }, (_, i) => {
+    const side = i % 2 ? 1 : -1, reach = 34 + i * 41 % 108;
+    return `<path class="scrap" style="--x:${side * reach}px;--y:${-50 - i * 29 % 70}px;--r:${i * 67 % 180}deg" d="M-7-5 6-7 8 4-5 6Z"/>`;
+  }).join('');
+  return `<svg viewBox="0 0 340 330" aria-hidden="true"><g class="gift" style="transform-origin:${cx}px ${y + h}px">
+    <rect class="o paper" x="${x + 3}" y="${y - 12}" width="${w - 6}" height="24"/><rect x="${x + 3}" y="${y - 12}" width="${w - 6}" height="24" opacity=".45"/>
+    <g transform="translate(${cx} ${y + 6}) scale(1.22)"><g class="toy">${TOYS[key]}</g></g>
+    ${wrapped(x, y, w, h, look)}${outline(x, y, w, h)}
+    <g transform="translate(${cx} ${y - 14})"><g class="lid">${lid(w, look)}</g></g></g>
+    <g transform="translate(${cx} ${y})">${scraps}</g></svg>`;
+}
+
+const EMPTY_BOX = `<svg viewBox="0 0 220 150" aria-hidden="true" style="--paper:#c69c6a"><path class="o paper" d="M50 62 22 34 84 40l26 22ZM170 62l28-28-62 6-26 22Z"/><path class="o paper" d="M50 62h120v80H50Z"/><path class="shade" d="M50 62h120v10H50Z"/>${eyes(110, 100)}<path class="o n" d="M105 114q5-5 10 0"/></svg>`;
+
+/** A decorative barcode; the bars are the year's digits, for anyone who checks. */
+const barcode = year => {
+  let x = 0;
+  const bars = [...`${year}${year}${year}`].map(d => { const bar = `<rect x="${x}" width="${1 + d % 4}" height="42"/>`; x += 4 + d % 4 + d % 3; return bar; }).join('');
+  return `<svg class="barcode" viewBox="0 0 ${x - 3} 42" preserveAspectRatio="none" fill="currentColor" aria-hidden="true">${bars}</svg>`;
+};
+const tallyMarks = n => Array.from({ length: Math.ceil(Math.min(n, 200) / 5) }, (_, i) => {
+  const count = Math.min(5, n - i * 5);
+  return `<svg viewBox="0 0 24 22" style="--i:${i}">${Array.from({ length: Math.min(count, 4) }, (_, j) => `<path d="M${4 + j * 5} 2v18"/>`).join('')}${count === 5 ? '<path d="M1 17 22 5"/>' : ''}</svg>`;
+}).join('') + (n > 200 ? '<span>and on it went</span>' : '');
+
+// ---------- Views ----------
+
+/** Small DOM helper: text always goes through textContent, so task titles can't inject markup. */
+const el = (tag, { html, ...props } = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  if (html) node.innerHTML = html;
+  node.append(...children.filter(Boolean));
+  return node;
+};
+
+// The host defines PluginAPI before this script runs. Without it this is the standalone demo.
+const api = window.PluginAPI;
+document.documentElement.classList.toggle('standalone', !api);
+let source = null, isDemo = !api, year = '', recap = null;
+let opened = new Set();
+
+const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
+const paperVars = key => `--paper:${LOOKS[key].paper};--ribbon:${LOOKS[key].ribbon};--glow:${LOOKS[key].glow || LOOKS[key].paper}`;
+
+function show(view, focusTarget) {
+  hush();
+  for (const id of ['pile-view', 'reveal-view', 'receipt-view']) $(id).hidden = id !== view;
+  // On a phone the stage is taller than the screen: start at its top, or the unwrapping plays out of sight.
+  const isTall = $('stage').offsetHeight > innerHeight;
+  if (view === 'pile-view') focusTarget?.scrollIntoView({ block: 'nearest' });
+  else $('stage').scrollIntoView({ block: isTall ? 'start' : 'nearest' });
+  focusTarget?.focus({ preventScroll: true });
+}
+
+function renderLights() {
+  const { presents } = recap;
+  $('lights').hidden = !presents.length;
+  $('lights').setAttribute('aria-label', `${opened.size} of ${presents.length} presents unwrapped`);
+  $('lights').classList.toggle('all-on', presents.length > 0 && opened.size === presents.length);
+  $('lights').replaceChildren(...presents.map(p => { const light = el('span', { className: opened.has(p.key) ? 'light on' : 'light' }); light.style.cssText = paperVars(p.key); return light; }));
+}
+
+function renderPile() {
+  const { presents, done } = recap, left = presents.length - opened.size;
+  $('title').textContent = `Your ${year}, unwrapped`;
+  $('lede').textContent = !done ? '' : !presents.length ? `Only ${plural(done, 'finished task')} so far, which is too little to wrap. You still get a receipt.`
+    : !left ? isDemo ? 'That was a year. Not yours, luckily.' : 'That was your year. All of it true, unfortunately.'
+    : opened.size ? `${WORDS[left]} left to unwrap.` : `${WORDS[presents.length]} ${presents.length === 1 ? 'present' : 'presents'} from ${isDemo ? 'someone else’s year.' : 'past you. Everything inside is true.'}`;
+  $('lede').hidden = !done;
+  $('pile').hidden = !presents.length;
+  const buttons = presents.map((p, i) => {
+    const look = LOOKS[p.key], isOpen = opened.has(p.key);
+    const button = el('button', { className: `present${isOpen ? ' opened' : ''}`, html: presentDrawing(p.key, isOpen), onclick: () => openPresent(p.key) },
+      el('span', { className: 'tag' }, el('small', { textContent: isOpen ? 'Opened:' : 'From:' }), isOpen ? p.title : p.from));
+    button.dataset.present = p.key;
+    button.style.cssText = `--wait:${2 + i * 5 % 6 * 1.7}s;${paperVars(p.key)};--w:${look.w + 18}px;--tilt:${look.tilt}deg;--tag-top:${look.h > 150 ? 40 : 56}%`;
+    return button;
+  });
+  // Bigger boxes come first in PRESENTS, so they form the back row.
+  const back = Math.ceil(buttons.length / 2);
+  $('pile').replaceChildren(...[buttons.slice(0, back), buttons.slice(back)].filter(row => row.length).map(row => el('div', { className: 'pile-row' }, ...row)));
+  $('empty').hidden = done > 0;
+  if (!done) {
+    $('empty').replaceChildren(el('div', { html: EMPTY_BOX }), el('p', { textContent: `Nothing finished in ${year} yet, so there is nothing to wrap. Tick off a task or two and come back.` }));
+  }
+  $('pile-actions').hidden = !done || left > 0;
+  renderLights();
+}
+
+function openPresent(key) {
+  const p = recap.presents.find(item => item.key === key);
+  opened.add(key);
+  renderLights();
+  const next = recap.presents.find(item => !opened.has(item.key));
+  const heading = el('h2', { id: 'reveal-title', textContent: p.title, tabIndex: -1 });
+  const exhibit = p.bars ? p.bars.flatMap(([name, value, width], i) => {
+    const bar = el('div', { className: i ? 'bar actual' : 'bar' }); bar.style.width = `${width}%`;
+    return [el('div', { className: 'bar-label' }, el('span', { textContent: name }), el('span', { textContent: value })), bar];
+  }) : p.span ? [el('div', { className: 'span' }, ...p.span.map(textContent => el('span', { textContent })))]
+    : p.titles ? [el('ul', { className: 'titles' }, ...p.titles.map(textContent => el('li', { textContent })))]
+    : p.tally ? [el('div', { className: 'tallies', html: tallyMarks(p.tally), ariaHidden: 'true' })] : null;
+  const unboxing = el('div', { className: 'unboxing', html: unboxingDrawing(key) });
+  const story = el('div', { className: 'story' },
+    el('p', { className: 'from', textContent: `From: ${p.from}` }), heading,
+    el('p', { className: 'figure', textContent: p.figure }), el('p', { className: 'figure-label', textContent: p.label }),
+    p.task && el('p', { className: 'task-title', textContent: `“${p.task}”` }),
+    exhibit && el('div', { className: 'exhibit' }, ...exhibit),
+    el('p', { className: 'line', textContent: p.line }),
+    el('div', { className: 'actions' },
+      el('button', { className: 'btn-primary', id: 'next', textContent: next ? 'Unwrap the next one' : 'Print the gift receipt', onclick: event => { if (event.detail < 2) next ? openPresent(next.key) : showReceipt(); } }),
+      el('button', { className: 'btn-text', id: 'back', textContent: 'Back to the pile', onclick: () => backToPile(key) })));
+  $('reveal-view').style.cssText = `${paperVars(key)};--punch:${p.punch || '2.3s'}`;
+  $('reveal-view').className = 'reveal play';
+  $('reveal-view').dataset.present = key;
+  $('reveal-view').replaceChildren(unboxing, story);
+  show('reveal-view', heading);
+  play('unwrap', opened.size - 1, !next);
+}
+
+function backToPile(key) {
+  renderPile();
+  show('pile-view', document.querySelector(`[data-present="${key}"].present`) || $('title'));
+}
+
+function showReceipt() {
+  const today = source.todayStr, isRunning = today.startsWith(year) && !today.endsWith('12-31');
+  const rows = [['Tasks finished', recap.done.toLocaleString('en-US')], recap.tracked >= MIN && ['Time tracked', duration(recap.tracked)], ...recap.presents.map(p => p.receipt), recap.wontDo && ['Returned unopened', recap.wontDo.toLocaleString('en-US')]].filter(Boolean);
+  const total = [isRunning ? 'TOTAL SO FAR' : 'TOTAL', isRunning ? plural(daysBetween(`${year}-01-01`, today) + 1, 'day') : '1 year'];
+  const heading = el('h2', { id: 'receipt-title', textContent: 'GIFT RECEIPT', tabIndex: -1 });
+  const receipt = el('div', { className: 'receipt' }, heading,
+    el('p', { textContent: `Your ${year} in tasks` }), el('p', { textContent: 'Served by: Past You' }),
+    el('dl', {}, ...rows.map(([name, value]) => el('div', {}, el('dt', { textContent: name }), el('dd', { textContent: value })))),
+    el('p', { className: 'total' }, ...total.map(textContent => el('span', { textContent }))),
+    el('p', { textContent: 'Paid in full, with time.' }), el('p', { textContent: 'No refunds. No exchanges.' }), el('div', { html: barcode(year) }));
+  $('receipt-view').className = 'receipt-view play';
+  $('receipt-view').replaceChildren(el('div', { className: 'printer' }), el('div', { className: 'feed' }, receipt),
+    el('p', { className: 'safe', textContent: 'No task titles on it, so go ahead and share it.' }),
+    el('div', { className: 'actions' },
+      el('button', { className: 'btn-primary', id: 'copy', textContent: 'Copy as text', onclick: event => copyReceipt(event.currentTarget, [...rows, total]) }),
+      el('button', { id: 'rewrap', textContent: 'Wrap it all up again', onclick: () => { opened = new Set(); renderPile(); show('pile-view', $('title')); } }),
+      el('button', { className: 'btn-text', textContent: 'Back to the pile', onclick: () => { renderPile(); show('pile-view', $('to-receipt')); } })));
+  show('receipt-view', heading);
+  play('print');
+}
+
+let copyReset;
+async function copyReceipt(button, rows) {
+  const lines = rows.map(([name, value]) => `${name} ${'.'.repeat(Math.max(2, 32 - name.length - value.length))} ${value}`);
+  const text = [`GIFT RECEIPT: my ${year} in tasks`, ...lines, 'No refunds. No exchanges.'].join('\n');
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = 'Copied';
+  } catch {
+    button.textContent = 'Couldn’t copy. A screenshot works too.';
+  }
+  clearTimeout(copyReset);
+  copyReset = setTimeout(() => { button.textContent = 'Copy as text'; }, 3000);
+}
+
+// ---------- Sound: synthesized, off until asked for, and in step with the CSS animations ----------
+
+let audio = null, playing = null;
+// A pentatonic climb: every present rings one note higher, and no two notes clash.
+const NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+const HISS = new WeakMap();
+
+function hiss(out, at, length, gain, frequency, q = .8) {
+  const ctx = out.context;
+  if (!HISS.has(ctx)) {
+    const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    HISS.set(ctx, buffer);
+  }
+  const source = new AudioBufferSourceNode(ctx, { buffer: HISS.get(ctx) }), envelope = new GainNode(ctx, { gain: 0 });
+  source.connect(new BiquadFilterNode(ctx, { type: 'bandpass', frequency, Q: q })).connect(envelope).connect(out);
+  envelope.gain.setValueAtTime(gain, at);
+  envelope.gain.exponentialRampToValueAtTime(.0001, at + length);
+  source.start(at, Math.random() * .5, length);
+}
+function tone(out, at, length, gain, frequency, { type = 'sine', to = frequency } = {}) {
+  const ctx = out.context, source = new OscillatorNode(ctx, { type, frequency }), envelope = new GainNode(ctx, { gain: 0 });
+  source.connect(envelope).connect(out);
+  source.frequency.setValueAtTime(frequency, at);
+  source.frequency.exponentialRampToValueAtTime(to, at + length);
+  envelope.gain.setValueAtTime(gain, at);
+  envelope.gain.exponentialRampToValueAtTime(.0001, at + length);
+  source.start(at); source.stop(at + length);
+}
+const bell = (out, at, frequency) => { tone(out, at, 1.4, .11, frequency); tone(out, at, .7, .04, frequency * 2.76); tone(out, at, .3, .02, frequency * 5.4); };
+// Without motion there is nothing to be in step with, so only the bells remain.
+const SOUNDS = {
+  hello: (out, at) => bell(out, at, NOTES[0]),
+  unwrap(out, at, isStill, step, isLast) {
+    if (isStill) return bell(out, at, NOTES[step]);
+    for (let i = 0; i < 5; i++) hiss(out, at + i * .12, .11, .16, 2600 + i % 2 * 1400); // paper rustling with the shake
+    tone(out, at + .62, .16, .22, 190, { to: 620 }); // the lid pops
+    hiss(out, at + .62, .25, .12, 5200);
+    bell(out, at + 1.35, NOTES[step]); // the number lands
+    if (isLast) [NOTES[0], NOTES[2], NOTES[3], NOTES[5]].forEach((note, i) => bell(out, at + 1.75 + i * .12, note));
+  },
+  print(out, at, isStill) {
+    if (isStill) return bell(out, at, NOTES[5]);
+    for (let i = 0; i < 26; i++) { hiss(out, at + i * .1, .06, .11, 1900 + i % 3 * 350, 3); tone(out, at + i * .1, .03, .03, 150, { type: 'square' }); } // one buzz per printed step
+    bell(out, at + 2.7, NOTES[5]);
+  },
+};
+const isSoundOn = () => $('sound').getAttribute('aria-pressed') === 'true';
+const hush = () => { playing?.disconnect(); playing = null; };
+function play(name, ...args) {
+  hush();
+  if (!audio || !isSoundOn()) return;
+  playing = new GainNode(audio);
+  playing.connect(audio.destination);
+  SOUNDS[name](playing, audio.currentTime + .02, matchMedia('(prefers-reduced-motion:reduce)').matches, ...args);
+}
+async function toggleSound() {
+  $('sound').setAttribute('aria-pressed', String(!isSoundOn()));
+  if (!isSoundOn()) return hush();
+  try {
+    audio ||= new AudioContext();
+    await audio.resume();
+    play('hello'); // proof that it works, unless it was switched off again meanwhile
+  } catch {
+    $('sound').setAttribute('aria-pressed', 'false');
+  }
+}
+
+// ---------- Loading ----------
+
+function useYear(value) {
+  year = value;
+  opened = new Set();
+  recap = unwrapYear(source, year);
+  renderPile();
+  show('pile-view');
+}
+
+function useSource(next) {
+  source = next;
+  const years = yearsIn(source);
+  $('year').replaceChildren(...years.map(y => el('option', { value: y, textContent: y })));
+  $('year').hidden = years.length < 2;
+  $('year').value = defaultYear(source, years);
+  useYear($('year').value);
+}
+
+const withTimeout = promise => {
+  let timer;
+  return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(Error('Super Productivity did not answer.')), READ_TIMEOUT); })]).finally(() => clearTimeout(timer));
+};
+
+async function readTasks() {
+  const [active, archived, day] = await withTimeout(Promise.all([api.getTasks(), api.getArchivedTasks(), api.getDayContext()]));
+  // A task restored from the archive can be in both lists; the active copy is the current one.
+  const byId = new Map([...archived, ...active].map(t => [t.id, t]));
+  return { tasks: [...byId.values()], todayStr: day.todayStr, offsetMs: day.startOfNextDayDiffMs };
+}
+
+/** Runs on opening the view (no event) and from the buttons, which are hidden meanwhile and would lose the focus. */
+async function load(event) {
+  // Clear the previous year, so a failed read never leaves someone else's presents on screen.
+  for (const id of ['error', 'toggle-demo', 'year', 'lights', 'pile', 'empty', 'pile-actions']) $(id).hidden = true;
+  $('lede').hidden = false;
+  $('lede').textContent = 'Fetching your year from the attic…';
+  show('pile-view');
+  $('stage').setAttribute('aria-busy', 'true');
+  $('footnote').textContent = isDemo ? 'This is a made-up year. None of these are your tasks.' : 'Reads your current and archived tasks. Changes nothing, sends nothing.';
+  try {
+    useSource(isDemo ? madeUpYear() : await readTasks());
+  } catch (error) {
+    $('error-text').textContent = `Couldn’t read your tasks. ${error?.message || error}`;
+    $('error').hidden = false;
+    $('lede').textContent = 'The presents are stuck in the attic.';
+  } finally {
+    $('stage').removeAttribute('aria-busy');
+    $('toggle-demo').textContent = isDemo ? 'Back to my real year' : 'Show a made-up year instead';
+    $('toggle-demo').hidden = !api;
+    if (event) ($('error').hidden ? $('title') : $('retry')).focus({ preventScroll: true });
+  }
+}
+
+$('year').addEventListener('change', () => useYear($('year').value));
+$('to-receipt').addEventListener('click', showReceipt);
+$('sound').addEventListener('click', toggleSound);
+$('retry').addEventListener('click', load);
+$('toggle-demo').addEventListener('click', event => { isDemo = !isDemo; load(event); });
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !$('reveal-view').hidden) backToPile($('reveal-view').dataset.present);
+});
+
+load();
+</script>
+</body>
+</html>
