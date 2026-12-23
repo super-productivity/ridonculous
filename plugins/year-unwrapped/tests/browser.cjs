@@ -30,7 +30,7 @@ function installFakeApi({ todayStr = '2026-12-23', scenario = 'full' }) {
     archived.push(task('Late', at(2026, 7, 1, 23, 30)));
     archived.push(task('Very late', at(2027, 0, 1, 2, 30)));
     // Peak day: four finished, and four "Won't do" that must not count.
-    for (let i = 0; i < 4; i++) archived.push(task(`Peak ${i}`, at(2026, 8, 9, 10 + i)));
+    for (let i = 0; i < 4; i++) archived.push(task(`Peak ${i}`, at(2026, 8, 9, 10 + i), i === 0 ? { repeatCfgId: 'r2' } : {}));
     for (let i = 0; i < 9; i++) { const doneOn = at(2026, 9, 9, 10, i); archived.push(task(`Nope ${i}`, doneOn, { wontDoOn: doneOn })); }
     // Restored from the archive: listed twice, finished once.
     archived.push(task('Restored', at(2026, 10, 2, 12), { id: 'restored' }));
@@ -48,7 +48,7 @@ function installFakeApi({ todayStr = '2026-12-23', scenario = 'full' }) {
   const browser = await chromium.launch({ headless: true });
   const errors = [];
   const open = async (options = {}, contextOptions = {}, prepare) => {
-    const context = await browser.newContext({ viewport: { width: 1000, height: 800 }, reducedMotion: 'reduce', timezoneId: 'Europe/Berlin', ...contextOptions });
+    const context = await browser.newContext({ viewport: { width: 1000, height: 800 }, reducedMotion: 'reduce', timezoneId: 'Europe/Berlin', permissions: ['clipboard-read', 'clipboard-write'], ...contextOptions });
     const page = await context.newPage();
     page.setDefaultTimeout(5000);
     page.on('pageerror', error => errors.push(error.message));
@@ -82,7 +82,7 @@ function installFakeApi({ todayStr = '2026-12-23', scenario = 'full' }) {
     assert.match(hole.all, /86% of all the time you tracked “<img src=x onerror="window.hacked=1"> website” .*50 km instead\. And it still isn’t finished\./);
     const peak = await reveal(page, 'peak');
     assert.equal(peak.figure, '4 tasks', '“Won’t do” is not an achievement');
-    assert.match(peak.all, /finished on Wednesday, September 9 Peak 0 Peak 1 Peak 2 and 1 more/);
+    assert.match(peak.all, /finished on Wednesday, September 9 Peak 1 Peak 2 Peak 3 and 1 more/, 'routine comes last');
     const lie = await reveal(page, 'lie');
     assert.equal(lie.figure, '6×', 'neither the parent nor the nine-minute overrun wins');
     assert.match(lie.all, /“Quick fix” You said 15m It took 1h 30m Optimism/);
@@ -102,6 +102,14 @@ function installFakeApi({ todayStr = '2026-12-23', scenario = 'full' }) {
     // Finished: goodbye 1, repeats 6, child 1, quick + tiny 2, late 2, peak 4, restored 1 = 17.
     assert.match(receipt, /Your 2026 in tasks Served by: Past You Tasks finished 17 Time tracked 11h 40m Longest goodbye 100 days Black hole 10h Peak you 4 tasks Biggest lie 6× Groundhog day 6× Night shift 2:30 AM Returned unopened 9 TOTAL SO FAR 357 days/);
     assert.doesNotMatch(receipt, /website|Quick fix|Cancel gym|Very late|Standup/, 'no task titles on the shareable receipt');
+    await page.locator('#copy').click();
+    await page.locator('#copy', { hasText: 'Copied' }).waitFor();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    assert.match(copied, /^GIFT RECEIPT: my 2026 in tasks\nTasks finished \.+ 17\n[^]*\nTOTAL SO FAR \.+ 357 days\nNo refunds\. No exchanges\.$/);
+    assert.doesNotMatch(copied, /website|Quick fix|Cancel gym|Very late|Standup/);
+    await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(Error('denied')); });
+    await page.locator('#copy').click();
+    await page.locator('#copy', { hasText: 'Couldn’t copy' }).waitFor();
     await page.locator('#rewrap').click();
     assert.equal(await page.locator('.present.opened').count(), 0);
     assert.equal(await page.locator('#pile-actions').isVisible(), false);
@@ -171,6 +179,49 @@ function installFakeApi({ todayStr = '2026-12-23', scenario = 'full' }) {
       await page.context().close();
     }
 
+    // --- A double click opens one present; it must not reach the next button before it is visible ---
+    page = await open({}, { reducedMotion: 'no-preference' });
+    await loaded(page);
+    await page.locator('.present').first().click();
+    await page.waitForTimeout(2300);
+    const next = await page.locator('#next').boundingBox();
+    await page.locator('#back').click();
+    await page.locator('.present[data-present="lie"]').click();
+    await page.mouse.click(next.x + next.width / 2, next.y + next.height / 2);
+    assert.equal(await text(page, '#reveal-title'), 'The Biggest Lie');
+    await page.waitForTimeout(2300);
+    await page.mouse.click(next.x + next.width / 2, next.y + next.height / 2);
+    assert.notEqual(await text(page, '#reveal-title'), 'The Biggest Lie', 'the same spot works once the button shows');
+    await page.context().close();
+
+    // --- Sound: silent until asked for, one voice at a time, audible and unclipped ---
+    page = await open({}, { reducedMotion: 'no-preference' }, p => p.addInitScript(() => {
+      window.contexts = 0;
+      window.AudioContext = class extends AudioContext { constructor(...args) { super(...args); window.contexts++; } };
+    }));
+    await loaded(page);
+    await page.locator('.present').first().click();
+    assert.equal(await page.evaluate(() => contexts), 0, 'no audio before the button is pressed');
+    await page.locator('#sound').click();
+    await page.waitForFunction(() => playing !== null);
+    await page.locator('#back').click();
+    assert.equal(await page.evaluate(() => playing), null, 'leaving a present stops its sound');
+    await page.locator('.present').first().click();
+    assert.equal(await page.evaluate(() => playing !== null && contexts === 1), true);
+    await page.locator('#sound').click();
+    assert.equal(await page.evaluate(() => playing), null, 'mute is immediate');
+    const peaks = await page.evaluate(async () => {
+      const render = async (name, ...args) => {
+        const ctx = new OfflineAudioContext(1, 44100 * 5, 44100), out = new GainNode(ctx);
+        out.connect(ctx.destination);
+        SOUNDS[name](out, 0, false, ...args);
+        return (await ctx.startRendering()).getChannelData(0).reduce((max, v) => Math.max(max, Math.abs(v)), 0);
+      };
+      return { first: await render('unwrap', 0, false), last: await render('unwrap', 5, true), print: await render('print') };
+    });
+    for (const [name, peak] of Object.entries(peaks)) assert.ok(peak > .05 && peak < .9, `${name} peaks at ${peak}`);
+    await page.context().close();
+
     // --- Layout with a hostile title: no sideways scrolling, nothing clipped at the edge ---
     page = await open({}, {}, p => p.addInitScript(() => { const read = answers.getTasks; answers.getTasks = () => read().map(t => ({ ...t, title: 'Donaudampfschifffahrtsgesellschaft'.repeat(6) })); }));
     await loaded(page);
@@ -207,7 +258,7 @@ function installFakeApi({ todayStr = '2026-12-23', scenario = 'full' }) {
       await page.context().close();
     }
     assert.deepEqual(errors, []);
-    console.log(`PASS: facts, receipt, years, too little data, failed reads, motion, layout at ${widths.length} widths, standalone demo. Screenshots in ${os.tmpdir()}`);
+    console.log(`PASS: facts, receipt, years, too little data, failed reads, motion, double click, sound (peaks ${Object.values(peaks).map(p => p.toFixed(2)).join('/')}), layout at ${widths.length} widths, standalone demo. Screenshots in ${os.tmpdir()}`);
   } finally {
     await browser.close();
   }
