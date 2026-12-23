@@ -2,7 +2,9 @@
 
 **Your year in tasks, as a pile of presents. Everything inside is true, unfortunately.**
 
-Each present is from a part of your work life: Your Estimates, The Backlog, The Clock. Click one and it shakes, the lid flies off, and something looks out of the box. Every present you open lights a bulb on the fairy lights. After the last one you get a gift receipt for the whole year, with no task titles on it, so it's safe to share.
+Each present is from a part of your work life: Your Estimates, The Backlog, The Clock. Click one and it shakes, the lid flies off, and something looks out of the box. Every present you open lights a bulb on the fairy lights. After the last one you get a gift receipt for the whole year, with no task titles on it, so it's safe to share as a screenshot or with **Copy as text**.
+
+Sound is off until you press the speaker button: rustling paper, a popping lid, a bell that climbs one note per present, and a chattering receipt printer. All of it is synthesized (Web Audio, no recordings). With the system setting "reduce motion", presents open without animation and only the bells play.
 
 | Present | What's inside | You get it when |
 | --- | --- | --- |
@@ -39,7 +41,7 @@ npm run dev -- year-unwrapped /path/to/super-productivity
 
 ## Data and privacy
 
-The plugin reads your active and archived tasks and the current day when you open it. It never changes a task, stores nothing, and makes no network requests. Opened presents are wrapped again the next time you visit.
+The plugin reads your active and archived tasks and the current day when you open it. It never changes a task, stores nothing, and makes no network requests. **Copy as text** puts the receipt on your clipboard when you press it. Opened presents are wrapped again the next time you visit.
 
 How it counts:
 
@@ -59,10 +61,11 @@ node plugins/year-unwrapped/tests/live.cjs /path/to/super-productivity   # real 
 
 Verified on 2026-12-23:
 
-- **Browser test:** all six facts against tasks picked to trip up naive counting (subtask time, "Won't do", renamed repeating tasks, the day offset around New Year, restored tasks listed twice, HTML in titles), the receipt and that it holds no titles, switching years, too little data, failed and unanswered reads, focus and Escape, reduced motion, no sideways scrolling from 240 to 1440px with very long titles, and that only the three reading methods are called.
+- **Browser test:** all six facts against tasks picked to trip up naive counting (subtask time, "Won't do", renamed repeating tasks, the day offset around New Year, restored tasks listed twice, HTML in titles), the receipt and that it holds no titles, switching years, too little data, failed and unanswered reads, focus and Escape, reduced motion, double clicks, copying the receipt, sound staying off until asked for and rendering unclipped, no sideways scrolling from 240 to 1440px with very long titles, and that only the three reading methods are called.
 - **Real 20.4.0 web build:** a backup with 690 archived tasks in both archive stores imported through Settings, ZIP install, all six presents and the receipt matching, light and dark theme, tasks unchanged afterwards, the made-up year and back, and a task ticked off in the normal list counted on the next visit.
 - **By eye:** every present in light, dark and at 360px, and the unwrapping of one present frame by frame.
-- **Not verified:** desktop and mobile apps, Safari and Firefox, screen readers, custom themes, very large archives, and a real person's year.
+- **Speed:** facts for a synthetic 41,000-task archive took 55 ms in desktop Chromium, not counting the time the app needs to hand the tasks over.
+- **Not verified:** desktop and mobile apps, Safari and Firefox, screen readers, custom themes, a real person's year, and how the sounds feel to a human ear.
 
 ## Known limitations
 
