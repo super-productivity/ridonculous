@@ -6,41 +6,160 @@
 <title>Procrastination Cat Court</title>
 <style>
 /* Controls use the host UI kit; only the illustrated court and its layout are custom. */
-:root { --surface:var(--card-bg, #fff); --ink:var(--text-color, #222); --muted:var(--text-color-muted, #666); --accent:var(--c-primary, #0056c9); --line:var(--divider-color, #ddd); --green:var(--color-success, #27834a); }
+:root {
+ --accent:var(--c-primary, #0056c9); --ink:var(--text-color, #222); --muted:var(--text-color-muted, #666); --line:var(--divider-color, #ddd); --green:var(--color-success, #27834a); --text-sm:var(--font-size-sm, 12px);
+ /* Some themes (Glass, Liquid Glass) have see-through pages and cards. The court wall hides the floor behind it, so it needs solid colors: --solid is the page color laid over plain white or black, --card is a card on that. */
+ --solid:var(--bg, #fafafa); --card:linear-gradient(var(--card-bg, #fff) 0 0),var(--solid);
+}
+@supports (color:rgb(from white calc(r * alpha) g b)) {
+ :root { --plain:calc(250 - 226 * var(--is-dark-theme, 0)); --solid:rgb(from var(--bg, #fafafa) calc(r * alpha + var(--plain) * (1 - alpha)) calc(g * alpha + var(--plain) * (1 - alpha)) calc(b * alpha + var(--plain) * (1 - alpha)) / 1); }
+}
 * { box-sizing:border-box; }
 [hidden] { display:none !important; }
-body { margin:0; background:var(--bg, #fafafa); color:var(--ink); font:var(--font-size-md, 14px)/1.55 var(--font-primary-stack, system-ui, sans-serif); }
+body { margin:0; background:var(--bg, #fafafa); color:var(--ink); font:var(--font-size-md, 14px)/1.5 var(--font-primary-stack, system-ui, sans-serif); }
+h1,h2,h3,p { margin:0; text-wrap:balance; }
+fieldset { border:0; padding:0; margin:0; min-inline-size:0; }
 fieldset[aria-busy="true"] button { cursor:wait; }
 button,input { -webkit-tap-highlight-color:transparent; }
 [tabindex="-1"]:focus-visible { outline:2px solid var(--focus-ring-color, var(--accent)); outline-offset:3px; }
-button svg { width:19px; height:19px; flex-shrink:0; }
-h1,h2,h3,p { margin:0; }
-.shell { max-width:960px; margin:auto; padding:var(--s2, 16px); }
-.eyebrow { font-size:10px; font-weight:700; letter-spacing:.18em; text-transform:uppercase; }
-h1 { font-size:var(--font-size-2xl, 24px); font-weight:var(--font-weight-semibold, 600); line-height:1.25; margin-top:3px; }
-.demo { margin-top:8px; text-align:center; background:var(--state-selected, #e6eef9); color:var(--ink); border-radius:var(--radius-xs, 4px); font-size:10px; font-weight:600; padding:5px 8px; letter-spacing:.06em; text-transform:uppercase; }
-.notice { position:sticky; top:12px; z-index:2; padding:var(--s2, 16px); margin-bottom:16px; background:color-mix(in srgb, var(--color-warning, #bc7800) 12%, var(--surface)); border:1px solid var(--color-warning, #bc7800); border-radius:var(--card-border-radius, 8px); font-size:var(--font-size-sm, 13px); }
+.hint { color:var(--muted); font-size:var(--text-sm); }
+
+.shell { max-width:900px; margin:auto; padding:var(--s2, 16px); }
+.notice { position:sticky; top:12px; z-index:4; padding:12px var(--s2, 16px); margin-bottom:var(--s2, 16px); border:1px solid var(--color-warning, #bc7800); border-radius:var(--card-border-radius, 8px); background:color-mix(in srgb, var(--color-warning, #bc7800) 12%, var(--solid)); }
 .notice:empty { display:none; }
-fieldset { border:0; padding:0; margin:0; min-inline-size:0; }
-.court { border:1px solid var(--line); border-radius:var(--card-border-radius, 8px); overflow:hidden; background:var(--surface); }
-.picker { width:560px; max-width:calc(100% - 24px); max-height:calc(100dvh - 32px); padding:0; overflow:hidden; }
-.picker .notice { position:static; margin:0 0 12px; color:var(--ink); }
-.picker-close { font-size:24px; line-height:1; flex-shrink:0; }
-.docket { max-height:calc(100dvh - 34px); padding:var(--s3, 24px); display:flex; flex-direction:column; min-width:0; }
-.docket-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; }
-.docket h2 { font-size:var(--font-size-xl, 20px); }
-.docket-intro { font-size:var(--font-size-sm, 13px); color:var(--muted); margin:5px 0 22px; }
-.filters { display:flex; gap:4px; border-bottom:1px solid var(--line); margin:18px 0 12px; }
-.filters button { border-bottom:2px solid transparent; }
-.filters button[aria-pressed="true"] { border-bottom-color:var(--accent); }
-.case-list { list-style:none; padding:0; margin:0; min-height:0; max-height:min(45dvh,380px); overflow:auto; }
-.case-item { width:100%; padding:12px var(--s2, 16px); display:block; text-align:left; margin-bottom:4px; }
-.case-item small { display:block; font-size:var(--font-size-xs, 11px); color:var(--muted); margin-bottom:5px; }
-.case-item strong { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:13px; font-weight:550; line-height:1.5; overflow-wrap:anywhere; }
-.case-item .case-meta { display:block; font-size:var(--font-size-xs, 12px); color:var(--muted); margin-top:6px; }
-.docket-empty { font-size:13px; padding:12px 5px; color:var(--muted); }
-.chamber { padding:20px; min-width:0; position:relative; }
-.welcome { text-align:center; padding:26px 12px 10px; }
+.demo { margin-top:12px; color:var(--muted); font-size:var(--text-sm); text-align:center; }
+.court { overflow:hidden; border:1px solid var(--line); border-radius:var(--radius-lg, 12px); background:var(--card); }
+
+/* One bar for every scene: where we are, and the controls. */
+.court-tools { display:flex; align-items:center; gap:4px; min-height:52px; padding:4px 8px 4px 20px; }
+#hearing-phase { flex:1; min-width:0; color:var(--muted); font-weight:var(--font-weight-medium, 500); }
+.court-tools button { flex-shrink:0; min-height:44px; }
+.court-tools .btn-icon { width:44px; }
+.court-tools svg { width:20px; height:20px; }
+.court-tools [aria-pressed] { background-color:transparent; }
+.court-tools [aria-pressed="false"] .on,.court-tools [aria-pressed="true"] .off { display:none; }
+
+/* The courtroom. The wall ends at the judge's feet, wherever the layout puts them, and the floor is what is left below. */
+.room { --trim:color-mix(in srgb, var(--accent) 26%, var(--solid)); --fold:color-mix(in srgb, var(--accent) 34%, var(--solid)); --gather:26px; position:relative; isolation:isolate; overflow:hidden; padding:24px 40px 14px; border-block:1px solid var(--line); background:color-mix(in srgb, var(--ink) 7%, var(--solid)); text-align:center; }
+#pet-judge::before { content:''; position:absolute; z-index:-1; inset:-100vh -100vw 8%; pointer-events:none; background:linear-gradient(var(--trim) 0 0) 0 100% / 100% 7px no-repeat,linear-gradient(var(--trim) 0 0) 0 calc(100% - 78px) / 100% 5px no-repeat,repeating-linear-gradient(90deg, transparent 0 46px, var(--trim) 46px 48px) 50% 100% / 100% 78px no-repeat,color-mix(in srgb, var(--accent) 11%, var(--solid)); }
+.room::before,.room::after { content:''; position:absolute; z-index:3; top:0; bottom:0; width:51%; pointer-events:none; background:repeating-linear-gradient(90deg, var(--fold), color-mix(in srgb, var(--accent) 58%, var(--solid)) 8px, var(--fold) 16px); }
+.room::before { left:0; transform:translateX(calc(-100% + var(--gather))); }
+.room::after { right:0; transform:translateX(calc(100% - var(--gather))); }
+.opening::before { animation:curtain-left 1.2s cubic-bezier(.22,.7,.3,1); }
+.opening::after { animation:curtain-right 1.2s cubic-bezier(.22,.7,.3,1); }
+@keyframes curtain-left { from { transform:none; } }
+@keyframes curtain-right { from { transform:none; } }
+.case-brief { max-width:600px; margin:0 auto 14px; padding:14px 20px; border:1px solid var(--line); border-radius:var(--card-border-radius, 8px); background:var(--card); box-shadow:0 4px 0 var(--trim); }
+.case-brief .hint { min-height:18px; }
+.file-title { margin:2px 0 4px; font-size:clamp(20px, 3.2vw, var(--font-size-3xl, 28px)); font-weight:var(--font-weight-semibold, 600); line-height:1.25; overflow-wrap:anywhere; }
+.opening .case-brief { animation:present-case 1.2s ease-out both; }
+@keyframes present-case { 0%,25% { opacity:.3; transform:translateY(20px) scale(.95) rotate(-2deg); } 75% { opacity:1; transform:translateY(-2px); } to { opacity:1; transform:none; } }
+.stamp { display:inline-flex; align-items:center; gap:8px; margin:6px 0 4px; padding:5px 14px; border:3px double var(--green); border-radius:4px; color:var(--green); font-weight:800; letter-spacing:.1em; text-transform:uppercase; transform:rotate(-4deg); }
+.stamp svg { width:18px; height:18px; fill:currentColor; }
+.arrive .stamp { animation:stamp .3s .42s cubic-bezier(.3,1.6,.6,1) both; }
+.confetti { position:absolute; z-index:2; inset:0; pointer-events:none; }
+.confetti i { position:absolute; top:-16px; width:8px; height:12px; border-radius:1px; background:var(--accent); animation:confetti 3s ease-in both; }
+.confetti i:nth-child(3n) { background:var(--green); } .confetti i:nth-child(3n + 1) { background:#e8bd73; }
+.still .confetti { display:none; }
+@keyframes confetti { to { transform:translate(var(--drift), 460px) rotate3d(1, .6, .4, var(--spin)); } }
+@keyframes stamp { from { opacity:0; transform:scale(2.2) rotate(-14deg); } 40% { opacity:1; } }
+
+/* The cats and what they say */
+.cat-cast { display:flex; align-items:flex-end; justify-content:center; gap:20px; width:min(100%, 400px); margin:auto; }
+.cat-card { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; }
+#welcome .cat-cast { width:min(100%, 480px); } #welcome .pet-cat { max-width:215px; } #welcome .judge-card .pet-cat { max-width:240px; }
+.pet-cat { display:block; position:relative; width:100%; max-width:170px; min-height:0; padding:0; border:0; border-radius:30%; background:none; color:inherit; }
+.judge-card .pet-cat { max-width:190px; }
+.pet-cat > svg { display:block; width:100%; height:auto; aspect-ratio:200 / 188; overflow:visible; }
+.pet-cat::after { content:'♡'; position:absolute; right:4%; top:8%; opacity:0; color:var(--accent); font-size:22px; line-height:1; transition:opacity .2s; }
+.pet-cat:hover::after,.pet-cat:focus-visible::after { opacity:1; }
+.pet-cat:has(.pet-heart)::after { opacity:0; }
+.pet-heart { position:absolute; left:var(--touch-x, 50%); top:var(--touch-y, 35%); pointer-events:none; color:var(--accent); font-size:22px; line-height:1; animation:touch-heart 1.6s ease-out both; }
+.cat-name { color:var(--ink); font-weight:var(--font-weight-semibold, 600); white-space:nowrap; }
+.cat-caption { min-height:18px; color:var(--muted); font-size:var(--text-sm); }
+.speech { --bubble-line:var(--line); display:none; position:relative; width:100%; margin-bottom:12px; padding:9px 12px; border:1px solid var(--bubble-line); border-radius:14px; background:var(--card); font-size:13px; line-height:1.4; overflow-wrap:anywhere; }
+.speech::after { content:''; position:absolute; left:50%; bottom:-6px; width:10px; height:10px; border:solid var(--bubble-line); border-width:0 1px 1px 0; background:var(--card); transform:translateX(-50%) rotate(45deg); }
+.speech.is-speaking { --bubble-line:var(--accent); }
+.opening .speech { animation:bubble-arrival .25s 1.5s ease-out both; }
+@keyframes bubble-arrival { from { opacity:0; } }
+.miau-bubble { display:none; position:absolute; z-index:1; top:12%; left:72%; padding:2px 9px; border:1px solid var(--accent); border-radius:12px; background:var(--card); font-size:var(--text-sm); white-space:nowrap; pointer-events:none; }
+.judge-card .miau-bubble { left:auto; right:76%; }
+.pet-cat:has([data-chat]) .miau-bubble { display:block; }
+.sneeze-bubble { display:none; position:absolute; top:-4%; left:5%; right:5%; color:var(--ink); font-weight:600; pointer-events:none; }
+.pet-cat:has([data-pose="sneeze"]) .sneeze-bubble { display:block; }
+.sneeze-bubble span { display:block; animation:objection .55s step-end both; }
+.sneeze-bubble span:last-child { position:absolute; inset:0; animation:achoo 1.3s step-end both; }
+#hearing-stage .cat-cast { align-items:stretch; width:min(100%, 580px); }
+#hearing-stage .speech { display:flex; flex:1; align-items:center; justify-content:center; }
+#hearing-stage .pet-cat { max-width:150px; }
+#hearing-stage .cat-caption,#hearing[data-stage="outcome"] .speech { display:none; }
+#hearing[data-stage="outcome"] .cat-cast { align-items:flex-end; width:min(100%, 400px); }
+#hearing[data-stage="outcome"] .pet-cat { max-width:170px; }
+#hearing[data-stage="shrink"] .speech[data-cat="prosecutor"] { visibility:hidden; }
+
+/* What the scene is about, below the room */
+.matter { max-width:700px; margin:auto; padding:24px 20px 28px; text-align:center; }
+.matter h2,.matter h3 { font-size:var(--font-size-2xl, 22px); font-weight:var(--font-weight-semibold, 600); line-height:1.25; }
+#welcome h2 { font-size:clamp(24px, 4vw, var(--font-size-3xl, 28px)); }
+.lede { max-width:400px; margin:10px auto 20px; color:var(--muted); }
+.welcome-note { margin-top:20px; color:var(--muted); font-family:Georgia,serif; font-style:italic; }
+#pleading,#ruling,#shrink-form,.outcome { animation:scene-enter .3s ease-out; }
+@keyframes scene-enter { from { opacity:.4; transform:translateY(8px); } }
+.pleas { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0; }
+.plea,.verdict { padding:14px; border-radius:var(--card-border-radius, 8px); text-align:left; font-weight:inherit; line-height:1.4; white-space:normal; }
+.plea { justify-content:flex-start; gap:14px; min-height:68px; }
+.plea svg { flex-shrink:0; width:24px; height:24px; color:var(--accent); }
+.plea strong,.plea small { display:block; }
+.plea strong,.verdict strong { font-weight:var(--font-weight-semibold, 600); }
+.plea small,.verdict small { color:var(--muted); font-size:var(--text-sm); }
+.plea:hover,.verdict:hover,.plea[aria-pressed="true"],.verdict.recommended { border-color:var(--accent); }
+.plea[aria-pressed="true"],.verdict.recommended { background-color:color-mix(in srgb, var(--accent) 10%, transparent); }
+.plea[aria-pressed="true"] { box-shadow:inset 3px 0 var(--accent); }
+.defense-scene { display:flex; align-items:center; gap:16px; width:fit-content; max-width:580px; margin:12px auto 0; text-align:left; }
+.defense-scene p { text-wrap:pretty; }
+.defense-scene svg { flex-shrink:0; width:56px; height:56px; color:var(--accent); }
+.verdicts { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; margin:16px 0 12px; }
+.verdict { display:grid; grid-template-columns:auto 1fr; align-content:start; justify-items:start; gap:4px 8px; }
+.verdict strong { font-size:var(--font-size-lg, 16px); }
+.verdict strong,.verdict small { grid-column:1 / -1; }
+.numeral { color:var(--accent); font-family:Georgia,serif; font-size:22px; line-height:26px; }
+.recommendation { justify-self:end; }
+.action-row { display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:12px; }
+.shrink-form label { margin-top:16px; text-align:left; }
+.shrink-form .hint { margin-top:10px; }
+.outcome-copy { max-width:440px; margin:8px auto 0; color:var(--muted); }
+.step-title { margin:16px 0 0; font-family:Georgia,serif; font-size:20px; font-style:italic; line-height:1.35; overflow-wrap:anywhere; }
+.outcome .action-row { margin-top:20px; }
+.action-row:not(:has(> :not([hidden]))) { display:none; }
+
+/* Case picker */
+.picker { max-height:calc(100dvh - 32px); padding:0; overflow:hidden; }
+.docket { display:flex; flex-direction:column; min-width:0; max-height:calc(100dvh - 34px); padding:20px var(--s3, 24px) 0; }
+.docket-top { display:flex; align-items:center; justify-content:space-between; }
+.docket h2 { font-size:var(--font-size-xl, 18px); }
+.docket-intro { margin-bottom:14px; color:var(--muted); }
+.picker-close { flex-shrink:0; margin-right:-10px; font-size:24px; line-height:1; }
+.filters { display:flex; gap:4px; margin:14px 0 8px; border-bottom:1px solid var(--line); }
+.filters button { border-bottom:2px solid transparent; border-radius:4px 4px 0 0; }
+.filters button[aria-pressed="true"] { border-bottom-color:var(--accent); background-color:transparent; }
+.filters button[aria-pressed="false"] { color:var(--muted); }
+.picker .notice { position:static; margin:0 0 8px; }
+.case-list { min-height:0; max-height:min(52dvh, 450px); margin:0 -8px; padding:0 0 12px; overflow:auto; list-style:none; }
+.case-item { display:grid; align-items:baseline; grid-template-columns:1fr auto; gap:2px 12px; width:100%; padding:10px 8px; text-align:left; font-weight:inherit; line-height:1.4; white-space:normal; }
+.case-item strong { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-weight:var(--font-weight-medium, 500); overflow-wrap:anywhere; }
+.case-item small { color:var(--muted); font-size:var(--text-sm); white-space:nowrap; }
+.case-item .case-meta { grid-column:1 / -1; white-space:normal; }
+.docket-empty { padding:12px 0 24px; color:var(--muted); }
+
+/* The illustration: fur, wood and paper keep their colors, fabric follows the theme. */
+.cat-ground { fill:color-mix(in srgb, var(--ink) 16%, transparent); }
+.fabric { fill:color-mix(in srgb, var(--accent) 52%, var(--solid)); }
+.seam { fill:none; stroke:color-mix(in srgb, var(--accent) 78%, var(--solid)); stroke-width:1.5; }
+.zzz { fill:var(--ink); font:italic 600 15px Georgia,serif; opacity:.5; }
+.cozy .zzz text { animation:snore 4.8s ease-in-out infinite both; }
+.cozy .zzz text:nth-child(2) { animation-delay:.7s; }
+.cozy .zzz text:nth-child(3) { animation-delay:1.4s; }
+@keyframes snore { 0%,100% { opacity:0; transform:translate(-3px, 5px); } 35%,60% { opacity:1; } 90% { opacity:0; transform:translate(4px, -7px); } }
 .judge .cat-body { transform-origin:100px 138px; animation:breathe 4s ease-in-out infinite; }
 .judge .head { transform-origin:100px 112px; }
 .judge .tail { transform-origin:131px 137px; animation:tail-swish 4s ease-in-out infinite; }
@@ -62,30 +181,13 @@ fieldset { border:0; padding:0; margin:0; min-inline-size:0; }
 .judge[data-pose="boring"] .smile { animation:hide-smile 1.8s ease-in-out; }
 .judge[data-pose="irrelevant"] .head { animation:sympathetic-tilt 1.7s ease-in-out; }
 .judge[data-pose="irrelevant"] .heart { animation:little-heart 2s ease-out; }
-.judge[data-pose="verdict"] .gavel-arm { animation:gavel-tap .9s ease-in-out; }
-.judge.judge[data-pose="verdict"] .heart { animation:little-heart 2s .45s ease-out; }
+.judge[data-pose="verdict"] .gavel-arm { animation:gavel-tap 1s ease-in-out; }
+.judge[data-pose="verdict"] .heart { animation:little-heart 2s .45s ease-out; }
 .judge[data-pose="verdict"] .blink { opacity:0; }
 .judge[data-pose="verdict"] .happy-eyes { opacity:1; }
 .judge[data-pose="pet"] .blink { opacity:0; }
 .judge[data-pose="pet"] .happy-eyes { opacity:1; }
 .judge[data-pose="pet"] .paw { animation:paw-wave 1.5s ease-in-out; }
-.cat-cast { display:flex; align-items:flex-end; justify-content:center; gap:12px; width:min(100%,420px); margin:auto; }
-.cat-card { flex:1; min-width:0; text-align:center; }
-.cat-card.judge-card { flex:1.15; }
-.pet-cat { display:block; width:100%; padding:0; border:0; border-radius:40% 40% 12px 12px; background:transparent; color:inherit; position:relative; }
-.pet-cat:hover { background:var(--state-hover, #00000008); }
-.pet-cat::after { content:'♡'; position:absolute; right:10%; top:12%; opacity:0; color:#aa6576; font-size:22px; transition:opacity .2s; }
-.pet-cat:hover::after,.pet-cat:focus-visible::after { opacity:1; }
-.cat-card .judge,.cat-card .prosecutor { display:block; width:100%; height:auto; aspect-ratio:200 / 188; margin:0; overflow:visible; }
-.cat-name { display:block; font-size:14px; font-weight:600; color:var(--ink); margin-top:3px; }
-.cat-job { display:block; color:var(--muted); font-size:9px; letter-spacing:.06em; margin-top:3px; }
-.cat-caption { color:var(--muted); font-size:11px; text-align:center; margin:14px 0 0; min-height:18px; }
-#hearing-judge .cat-cast { max-width:300px; }
-#hearing-judge .cat-name { font-size:13px; }
-#hearing-judge .cat-job { display:none; }
-#hearing-judge .cat-caption { display:none; }
-#outcome-judge { margin-bottom:24px; }
-#outcome-judge .cat-cast { max-width:300px; }
 .prosecutor .pounce-head { transform-origin:100px 113px; }
 .prosecutor .pounce-tail { transform-origin:136px 143px; animation:tail-swish 4.5s ease-in-out infinite; }
 .prosecutor .pounce-eyes { transform-origin:100px 83px; animation:blink 6s 1.5s infinite; }
@@ -95,9 +197,31 @@ fieldset { border:0; padding:0; margin:0; min-inline-size:0; }
 .prosecutor[data-pose="listen"] .case-folder,.prosecutor[data-pose="big"] .case-folder,.prosecutor[data-pose="unclear"] .case-folder { animation:paper-rustle 1.2s ease-in-out; }
 .prosecutor[data-pose="boring"] .pounce-head,.prosecutor[data-pose="consider"] .pounce-head { animation:ponder 1.8s ease-in-out; }
 .prosecutor[data-pose="irrelevant"] .pounce-head { animation:sympathetic-tilt 1.7s ease-in-out; }
-.prosecutor.prosecutor[data-pose="pet"] .pounce-eyes,.prosecutor[data-pose="verdict"] .pounce-eyes { opacity:0; }
 .prosecutor[data-pose="pet"] .pounce-happy,.prosecutor[data-pose="verdict"] .pounce-happy { opacity:1; }
 .prosecutor[data-pose="verdict"] .pounce-heart { animation:little-heart 2s ease-out; }
+.talking-mouth,.sleeping-cat { display:none; }
+[data-voice="meow"] .talking-mouth { display:block; transform-box:fill-box; transform-origin:center; animation:miau-mouth .72s both; }
+[data-voice="meow"] .smile { opacity:0; }
+[data-voice="meow"] .ear-left { animation:ear-twitch .72s both; }
+[data-voice="meow"] .pounce-ears { transform-origin:100px 75px; animation:ear-twitch .72s both; }
+[data-voice="purr"] .blink,[data-voice="purr"] .pounce-eyes { opacity:0; }
+[data-voice="purr"] .happy-eyes,[data-voice="purr"] .pounce-happy { opacity:1; }
+.judge[data-pose="pet"] .head,.prosecutor[data-pose="pet"] .pounce-head { animation:lean-scritch 1.7s ease-in-out; }
+[data-pose="pet"] .pounce-brows { opacity:0; }
+[data-pose="pet"] .case-folder { transform:translateY(4px) rotate(3deg); }
+[data-pose="sleep"] .awake-cat { display:none; }
+[data-pose="sleep"] .sleeping-cat { display:block; transform-origin:100px 150px; animation:nap-breath 6s ease-in-out infinite; }
+.judge[data-pose="verdict"] .head { animation:proud-nod 1s .42s both; }
+.prosecutor[data-pose="verdict"] .pounce-head { animation:proud-nod 1s .5s both; }
+.prosecutor[data-pose="pet"] .pounce-eyes,.prosecutor[data-pose="verdict"] .pounce-eyes { opacity:0; }
+.prosecutor[data-pose="arrival"] .awake-cat { animation:carry-case 1s ease-out both; }
+.prosecutor[data-pose="arrival"] .case-folder { animation:place-case 1.1s ease-in-out both; }
+.prosecutor[data-pose="sneeze"] .pounce-head { animation:sneeze 1.3s ease-in-out both; }
+.prosecutor[data-pose="sneeze"] .pounce-eyes { animation:sneeze-eyes 1.3s both; }
+.nap-open { opacity:0; }
+.cozy .nap-open { animation:peek 47s linear infinite; }
+.cozy .nap-lid { animation:peek-lid 47s linear infinite; }
+.cozy #prosecutor .nap-open,.cozy #prosecutor .nap-lid { animation-duration:61s; }
 @keyframes paper-rustle { 0%,100% { transform:rotate(0) translateY(0); } 25%,65% { transform:rotate(-4deg) translateY(-4px); } 45%,80% { transform:rotate(3deg) translateY(-3px); } }
 @keyframes breathe { 0%,100% { transform:scaleY(1); } 50% { transform:scaleY(1.025); } }
 @keyframes tail-swish { 0%,100% { transform:rotate(-5deg); } 50% { transform:rotate(9deg); } }
@@ -114,110 +238,8 @@ fieldset { border:0; padding:0; margin:0; min-inline-size:0; }
 @keyframes yawn { 0%,20%,85%,100% { opacity:0; } 35%,65% { opacity:1; } }
 @keyframes hide-smile { 0%,20%,85%,100% { opacity:1; } 35%,65% { opacity:0; } }
 @keyframes little-heart { 0% { opacity:0; transform:translateY(8px); } 25%,65% { opacity:1; } 100% { opacity:0; transform:translateY(-16px); } }
-@keyframes gavel-tap { 0%,100% { transform:rotate(0); } 28% { transform:rotate(48deg); } 45% { transform:rotate(-8deg); } 61% { transform:rotate(12deg); } 78% { transform:rotate(0); } }
+@keyframes gavel-tap { 0%,100% { transform:rotate(0); } 27% { transform:rotate(48deg); } 40.5%,66.5% { transform:rotate(-8deg); } 54% { transform:rotate(28deg); } 80% { transform:rotate(6deg); } }
 @keyframes proud-nod { 0%,100% { transform:translateY(0); } 30% { transform:translateY(-3px); } 45%,72% { transform:translateY(3px) rotate(-3deg); } 58%,86% { transform:translateY(0); } }
-.welcome .eyebrow { color:var(--accent); margin:14px 0 12px; }
-.welcome h2 { font-size:clamp(24px, 4vw, var(--font-size-3xl, 32px)); line-height:1.2; }
-.welcome .lede { max-width:380px; margin:17px auto 23px; color:var(--muted); font-size:14px; }
-.welcome-note { display:flex; gap:10px; align-items:center; justify-content:center; margin-top:30px; font-family:Georgia,serif; font-style:italic; font-size:13px; color:var(--muted); }
-.welcome-note::before,.welcome-note::after { content:''; height:1px; width:30px; background:var(--line); }
-.file-title { font-size:var(--font-size-xl, 22px); line-height:1.3; margin:11px 0 12px; overflow-wrap:anywhere; }
-.evidence { color:var(--muted); font-size:11px; padding-bottom:21px; border-bottom:1px solid var(--line); }
-.section-heading { font-size:var(--font-size-lg, 18px); margin:22px 0 4px; }
-.hint { font-size:12px; color:var(--muted); }
-.pleas { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; }
-.plea { display:flex; align-items:flex-start; justify-content:flex-start; gap:11px; padding:14px 12px; text-align:left; border-radius:var(--card-border-radius, 8px); }
-.plea[aria-pressed="true"] { border-color:var(--accent); }
-.plea svg { margin-top:2px; color:var(--accent); width:21px; height:21px; }
-.plea strong { display:block; font-size:12px; font-weight:600; }
-.plea small { display:block; font-size:11px; color:var(--muted); margin-top:2px; }
-.judge-note { padding:12px 0 0; }
-
-.action-row { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-top:14px; }
-.verdicts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:12px 0; }
-.verdict { display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:8px; padding:15px; border-radius:var(--card-border-radius, 8px); text-align:left; }
-.verdict > span:last-child { display:none; }
-.verdict:hover { border-color:var(--accent); }
-.verdict.recommended { border-color:var(--accent); background-color:var(--state-selected, #e6eef9); }
-.verdict .numeral { font-family:Georgia,serif; font-size:24px; color:var(--accent); }
-.verdict strong { display:block; font-size:16px; font-weight:var(--font-weight-medium, 500); }
-.verdict small { display:block; color:var(--muted); font-size:11px; margin-top:3px; }
-.recommendation { color:var(--accent); font-size:9px; text-transform:uppercase; font-weight:700; letter-spacing:.08em; }
-.shrink-form { border:1px solid var(--line); background:var(--bg, #fafafa); border-radius:var(--card-border-radius, 8px); padding:18px; margin:16px 0; }
-.shrink-form label { display:block; font-size:13px; font-weight:600; margin-bottom:8px; }
-.shrink-form .hint { margin:9px 0 14px; }
-.outcome { text-align:center; padding:35px 0 10px; }
-.stamp { display:inline-block; padding:8px 18px; border:3px double var(--green); border-radius:4px; color:var(--green); font-size:13px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; transform:rotate(-5deg); margin:0 0 25px; }
-@keyframes stamp { from { opacity:0; transform:scale(1.5) rotate(-10deg); } to { opacity:1; transform:scale(1) rotate(-5deg); } }
-.outcome h3 { font-size:var(--font-size-2xl, 24px); line-height:1.25; }
-.outcome-copy { max-width:410px; margin:16px auto 0; color:var(--muted); font-size:14px; }
-.step-title { font-family:Georgia,serif; font-style:italic; font-size:22px; margin:20px 0; overflow-wrap:anywhere; }
-.outcome .primary { margin-top:22px; }
-.outcome .text-button { display:block; margin:27px auto 0; }
-@media (max-width:950px) { .shell { padding:20px 18px; } .chamber { padding:18px; } .docket { padding:23px 15px; } .pleas { grid-template-columns:1fr; } }
-@media (max-width:650px) {
- .shell { padding:20px 12px 14px; }     .docket { padding:20px; } .docket-intro { margin-bottom:14px; } .filters { margin-top:12px; } .chamber { padding:20px; }   .welcome { padding:20px 0; } .pleas { grid-template-columns:1fr 1fr; } .plea { gap:8px; padding:12px 10px; }
-}
-@media (max-width:650px) {    .judge-note { display:block; } .cat-name { font-size:13px; } .cat-job { font-size:8px; } .cat-cast { gap:6px; } }
-@media (max-width:370px) { .pleas { grid-template-columns:1fr; } .chamber,.docket { padding:17px; }  .verdict { gap:8px; padding:12px; } }
-.still *,.still *::before,.still *::after { animation:none !important; transition:none !important; }
-@media (max-height:500px) { .docket { padding:14px 18px; } .docket-intro { margin:0 0 10px; } .filters { margin:8px 0; } .search { padding:8px 12px; } .case-item { padding:10px 12px; } }
-@media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; } }
-.cat-backdrop { fill:color-mix(in srgb, var(--accent) 7%, var(--surface)); }
-.cat-backdrop-line { stroke:var(--line); }
-.cat-ground { fill:color-mix(in srgb, var(--ink) 10%, transparent); }
-
-/* Small character reactions; the surrounding controls keep the host's theme. */
-.talking-mouth,.sleeping-cat { display:none; }
-[data-voice="meow"] .talking-mouth { display:block; transform-box:fill-box; transform-origin:center; animation:miau-mouth .72s both; }
-[data-voice="meow"] .smile { opacity:0; }
-[data-voice="meow"] .ear-left { animation:ear-twitch .72s both; }
-[data-voice="meow"] .pounce-ears { transform-origin:100px 75px; animation:ear-twitch .72s both; }
-[data-voice="purr"] .blink,[data-voice="purr"] .pounce-eyes { opacity:0; }
-[data-voice="purr"] .happy-eyes,[data-voice="purr"] .pounce-happy { opacity:1; }
-.judge[data-pose="pet"] .head,.prosecutor[data-pose="pet"] .pounce-head { animation:lean-scritch 1.7s ease-in-out; }
-[data-pose="pet"] .pounce-brows { opacity:0; }
-[data-pose="pet"] .case-folder { transform:translateY(4px) rotate(3deg); }
-.pet-cat:has(.pet-heart)::after { opacity:0; }
-.pet-heart { position:absolute; left:var(--touch-x,50%); top:var(--touch-y,35%); pointer-events:none; color:var(--accent); font-size:22px; line-height:1; animation:touch-heart 1.6s ease-out both; }
-[data-pose="sleep"] .awake-cat { display:none; }
-[data-pose="sleep"] .sleeping-cat { display:block; transform-origin:100px 150px; animation:nap-breath 6s ease-in-out infinite; }
-.judge[data-pose="verdict"] .head { animation:proud-nod 1s .42s both; }
-.prosecutor[data-pose="verdict"] .pounce-head { animation:proud-nod 1s .5s both; }
-.outcome.arrive .stamp { animation:stamp .35s .88s both; }
-.stamp svg { width:20px; height:20px; vertical-align:middle; margin-right:8px; fill:currentColor; }
-
-.cozy .outcome { padding-top:24px; }
-.cozy #outcome-judge .cat-cast { max-width:360px; }
-@keyframes miau-mouth { 0%,100% { transform:scale(.7,.2); } 18% { transform:scale(.8,1); } 42% { transform:scale(1.2,.65); } 65% { transform:scale(.75,1); } }
-@keyframes lean-scritch { 0%,100% { transform:translateX(0) rotate(0); } 25%,65% { transform:translateX(var(--lean-x,0px)) rotate(var(--lean-angle,-7deg)); } 45%,80% { transform:translateX(var(--lean-x,0px)) rotate(0); } }
-@keyframes touch-heart { from { opacity:0; transform:translate(-50%,0) scale(.5); } 20% { opacity:1; } to { opacity:0; transform:translate(-50%,-40px) scale(1.1); } }
-@keyframes nap-breath { 0%,100% { transform:scaleY(1); } 50% { transform:scaleY(1.015); } }
-.still .pet-heart { opacity:0; }
-@media (prefers-reduced-motion:reduce) { .pet-heart { display:none; } }
-
-
-.prosecutor[data-pose="arrival"] .awake-cat { animation:carry-case 1s ease-out both; }
-.prosecutor[data-pose="arrival"] .case-folder { animation:place-case 1.1s ease-in-out both; }
-.sneeze-bubble { display:none; position:absolute; top:6%; left:5%; right:5%; color:var(--accent); font-weight:600; font-size:12px; pointer-events:none; }
-.pet-cat:has([data-pose="sneeze"]) .sneeze-bubble { display:block; }
-.sneeze-bubble span { display:block; animation:objection .55s step-end both; }
-.sneeze-bubble span:last-child { position:absolute; inset:0; animation:achoo 1.3s step-end both; }
-.prosecutor[data-pose="sneeze"] .pounce-head { animation:sneeze 1.3s ease-in-out both; }
-.prosecutor[data-pose="sneeze"] .pounce-eyes { animation:sneeze-eyes 1.3s both; }
-.nap-open { opacity:0; }
-.cozy .nap-open { animation:peek 47s linear infinite; }
-.cozy .nap-lid { animation:peek-lid 47s linear infinite; }
-.cozy #prosecutor .nap-open,.cozy #prosecutor .nap-lid { animation-duration:61s; }
-.away .nap-open,.away .nap-lid { animation-play-state:paused; }
-.defense-scene { display:flex; align-items:center; gap:14px; margin:12px 0; }
-.defense-scene svg { width:64px; height:64px; flex-shrink:0; color:var(--accent); }
-.defense-scene strong { display:block; font-size:14px; margin-bottom:4px; }
-.defense-scene .scene-detail { stroke:currentColor; fill:none; stroke-width:1.5; stroke-linecap:round; }
-.defense-scene .foothold { animation:foothold .9s ease-out both; }
-.defense-scene .fog { animation:clear-fog 1.2s ease-out both; }
-.defense-scene .steam { animation:warm-cup 1.2s ease-out both; }
-.defense-scene .loose-leaf { transform-origin:32px 32px; animation:release-leaf 1.2s ease-out both; }
 @keyframes carry-case { from { transform:translateX(-35px) rotate(-5deg); opacity:.3; } 65% { transform:translateX(3px) rotate(2deg); } to { transform:none; opacity:1; } }
 @keyframes place-case { 0%,50% { transform:translateY(-8px) scale(1.08); } to { transform:translate(18px,4px) rotate(-4deg); } }
 @keyframes objection { 0% { opacity:1; } 100% { opacity:0; } }
@@ -230,101 +252,48 @@ fieldset { border:0; padding:0; margin:0; min-inline-size:0; }
 @keyframes clear-fog { from { opacity:1; transform:translateX(0); } to { opacity:.18; transform:translateX(9px); } }
 @keyframes warm-cup { from { opacity:0; transform:translateY(4px); } to { opacity:.7; transform:translateY(-3px); } }
 @keyframes release-leaf { from { transform:translate(-5px,-6px) rotate(-18deg); } to { transform:none; } }
+@keyframes miau-mouth { 0%,100% { transform:scale(.7,.2); } 18% { transform:scale(.8,1); } 42% { transform:scale(1.2,.65); } 65% { transform:scale(.75,1); } }
+@keyframes lean-scritch { 0%,100% { transform:translateX(0) rotate(0); } 25%,65% { transform:translateX(var(--lean-x,0px)) rotate(var(--lean-angle,-7deg)); } 45%,80% { transform:translateX(var(--lean-x,0px)) rotate(0); } }
+@keyframes touch-heart { from { opacity:0; transform:translate(-50%,0) scale(.5); } 20% { opacity:1; } to { opacity:0; transform:translate(-50%,-40px) scale(1.1); } }
+@keyframes nap-breath { 0%,100% { transform:scaleY(1); } 50% { transform:scaleY(1.015); } }
+
+.defense-scene .scene-detail { stroke:currentColor; fill:none; stroke-width:1.5; stroke-linecap:round; }
+.defense-scene .foothold { animation:foothold .9s ease-out both; }
+.defense-scene .fog { animation:clear-fog 1.2s ease-out both; }
+.defense-scene .steam { animation:warm-cup 1.2s ease-out both; }
+.defense-scene .loose-leaf { transform-origin:32px 32px; animation:release-leaf 1.2s ease-out both; }
+
 @media (max-width:650px) {
- .shell { padding:12px 10px; }   h1 { font-size:20px; }   
- button,input { min-height:44px; } .picker-close { min-width:44px; }
- .chamber,.docket { padding:14px; } 
- .file-title { font-size:20px; margin:8px 0; } .evidence { padding-bottom:10px; }
- .welcome { padding:12px 0 4px; } .welcome .cat-cast { max-width:270px; } .welcome .cat-job { display:none; } .welcome .eyebrow { margin:10px 0 8px; }
- .welcome .lede { margin:12px auto 16px; } .welcome-note { margin-top:18px; }
- .judge-note { padding:8px 0 0; margin:0; } #hearing-judge .cat-cast { max-width:190px; } #hearing-judge .cat-name { font-size:11px; } #hearing-judge .cat-caption { margin:4px 0 8px; font-size:10px; }
-
- .section-heading { margin-top:12px; } .pleas { gap:8px; margin:12px 0; } .plea { padding:10px 8px; }
- .defense-scene { gap:10px; } .defense-scene svg { width:48px; height:48px; }
- .outcome { padding-top:18px; } #outcome-judge { margin-bottom:16px; } .cozy #outcome-judge .cat-cast { max-width:270px; }
+ .shell { padding:10px; }
+ button,input { min-height:44px; } .btn-icon { min-width:44px; }
+ .court-tools { padding-left:14px; } #hearing-phase { font-size:13px; } #change-case { padding:0 6px; }
+ .room { --gather:9px; padding:16px 18px 10px; } #welcome .cat-cast { width:min(100%, 300px); } #hearing-stage .cat-cast { gap:10px; } #hearing-stage .pet-cat { max-width:112px; }
+ .case-brief { padding:10px 12px; margin-bottom:12px; } .speech { padding:8px 9px; } .miau-bubble { left:66%; } .judge-card .miau-bubble { right:66%; }
+ .matter { padding:18px 14px 20px; } .pleas,.verdicts { gap:8px; margin:12px 0; } .plea { gap:10px; padding:10px; }
+ .verdicts { grid-template-columns:1fr; } .verdict { grid-template-columns:30px 1fr auto; padding:12px; } .verdict strong { grid-column:2; grid-row:1; } .verdict small { grid-column:2 / -1; } .numeral { grid-row:1; } .recommendation { grid-column:3; grid-row:1; }
+ .docket { padding:12px 16px 0; }
 }
+@media (max-width:430px) { .speech { min-height:91px; } } /* The longest line needs four rows, so nothing moves between pleas. */
+@media (max-width:370px) { .cat-name { font-size:12px; } .pleas { grid-template-columns:1fr; } .plea { min-height:44px; } #change-case { max-width:62px; white-space:normal; line-height:1.2; } }
+@media (max-height:500px) { .docket { padding-block:8px; } .docket-intro { display:none; } .filters { margin-block:8px 4px; } }
+.still *,.still *::before,.still *::after { animation:none !important; transition:none !important; }
+.still .pet-heart { opacity:0; }
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } .pet-heart { display:none; } }
 
-.miau-bubble { display:none; position:absolute; z-index:1; top:4%; left:50%; transform:translateX(-50%); padding:3px 9px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--muted); font-size:11px; white-space:nowrap; pointer-events:none; }
-.pet-cat:has([data-chat]) .miau-bubble { display:block; }
-.cat-card:has([data-chat]) .cat-name { color:var(--accent); }
-.speech.is-speaking { --bubble-line:color-mix(in srgb, var(--accent) 25%, var(--line)); }
-
-.court-tools { display:flex; justify-content:space-between; align-items:center; min-height:44px; margin:-12px -8px 8px; }
-.court-tools > div { display:flex; gap:2px; margin-left:auto; flex-shrink:0; }
-#case-navigation { display:flex; align-items:center; justify-content:space-between; gap:8px; flex:1; min-width:0; }
-#hearing-phase { color:var(--accent); min-width:0; }
-#change-case { min-height:44px; flex-shrink:0; }
-.court-tools { gap:8px; }
-@media (max-width:650px) { #hearing-phase { font-size:9px; letter-spacing:.08em; } #change-case { padding:0 6px; font-size:12px; } }
-@media (max-width:370px) { #change-case { max-width:58px; white-space:normal; line-height:1.2; } .court-tools { gap:2px; } }
-.speech { --bubble-bg:color-mix(in srgb, var(--accent) 4%, var(--surface)); --bubble-line:color-mix(in srgb, var(--line) 55%, transparent); display:none; position:relative; padding:10px 12px; border:1px solid var(--bubble-line); border-radius:14px; background:var(--bubble-bg); color:var(--muted); text-align:center; font-size:12px; line-height:1.45; overflow-wrap:anywhere; }
-.speech::after { content:''; position:absolute; left:50%; bottom:-6px; width:10px; height:10px; background:var(--bubble-bg); border-right:1px solid var(--bubble-line); border-bottom:1px solid var(--bubble-line); transform:translateX(-50%) rotate(45deg); }
-#hearing-judge .cat-cast { width:min(100%,560px); max-width:560px; align-items:stretch; gap:20px; }
-#hearing-judge .cat-card { flex:1; display:flex; flex-direction:column; align-items:center; }
-#hearing-judge .speech { display:block; flex:1; width:100%; margin-bottom:8px; }
-#hearing-judge .pet-cat { max-width:140px; }
-#hearing[data-stage="shrink"] .speech[data-cat="prosecutor"] { visibility:hidden; }
-#hearing-judge .miau-bubble { top:18%; }
-@media (max-width:650px) { #hearing-judge .cat-cast { gap:12px; } .speech { padding:9px; font-size:12px; } #hearing-judge .pet-cat { max-width:115px; } }
-
-.court-tools .btn-icon { width:44px; height:44px; color:var(--muted); border:0; background:transparent; }
-.court-tools .btn-icon:hover,.court-tools .btn-icon:focus-visible { color:var(--accent); background:var(--state-hover, #00000008); }
-.court-tools [aria-pressed="false"] .on,.court-tools [aria-pressed="true"] .off { display:none; }
-/* Every hearing uses the same stage, with one decision beneath it. */
-.scene-stage { border:1px solid var(--line); border-radius:16px 16px 4px 4px; padding:14px; background:radial-gradient(ellipse at 50% 25%,color-mix(in srgb,var(--accent) 13%,var(--surface)),var(--surface) 72%); text-align:center; }
-.case-brief { max-width:660px; margin:auto; padding:12px 18px; border:1px solid var(--line); border-radius:8px; background:var(--surface); box-shadow:0 5px 0 color-mix(in srgb,var(--accent) 10%,var(--surface)); }
-.case-brief .eyebrow { color:var(--accent); }
-.case-brief .file-title { font-size:clamp(22px,3.5vw,30px); font-weight:600; margin:8px 0; line-height:1.25; }
-.case-brief .evidence { padding:0; border:0; font-size:11px; }
-#case-controls { max-width:660px; margin:auto; text-align:center; }
-.section-heading { font-size:clamp(22px,3vw,28px); line-height:1.25; margin:16px 0 8px; }
-#pleading,#ruling,#shrink-form,.outcome { animation:scene-enter .3s ease-out both; }
-.pleas { grid-template-columns:1fr 1fr; }
-.plea { min-height:64px; }
-.plea[aria-pressed="true"] { box-shadow:inset 3px 0 var(--accent); }
-.defense-scene { max-width:480px; text-align:left; margin:10px auto; }
-.action-row { justify-content:center; }
-.shrink-form { border:0; background:transparent; padding:0; margin:0; }
-.shrink-form label { text-align:left; margin-top:20px; }
-.shrink-form .action-row { margin-bottom:8px; }
-.outcome { padding:20px 0 8px; }
-.outcome .stamp { margin-bottom:18px; }
-#outcome-judge { margin-bottom:16px; }
-#outcome-judge .cat-caption { display:none; }
-#hearing[data-stage="outcome"] #case-controls { display:none; }
-#hearing.cozy .evidence { display:none; }
-.welcome { border:1px solid var(--line); border-radius:16px 16px 4px 4px; background:radial-gradient(ellipse at 50% 25%,color-mix(in srgb,var(--accent) 13%,var(--surface)),var(--surface) 72%); }
-.welcome .cat-cast { max-width:340px; }
-@keyframes scene-enter { from { opacity:.4; transform:translateY(8px); } to { opacity:1; transform:none; } }
-@media (max-width:650px) { .court-tools { margin:-6px -6px 6px; } .scene-stage { padding:12px; } .case-brief { padding:10px; } .section-heading { font-size:23px; } }
-@media (max-width:650px) { .verdicts { grid-template-columns:1fr; } .verdict { flex-direction:row; align-items:center; gap:12px; } .verdict .numeral { min-width:25px; } }
-@media (max-width:370px) { .pleas { grid-template-columns:1fr; } .scene-stage { padding:12px 8px; } }
-
-
-.scene-stage { position:relative; isolation:isolate; overflow:hidden; }
-.opening::before,.opening::after { content:''; position:absolute; z-index:3; top:0; bottom:0; width:51%; pointer-events:none; background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--accent) 30%,var(--surface)) 0px,color-mix(in srgb,var(--accent) 16%,var(--surface)) 24px,color-mix(in srgb,var(--accent) 30%,var(--surface)) 48px); border-bottom:5px solid color-mix(in srgb,var(--accent) 55%,var(--surface)); }
-.opening::before { left:0; transform:translateX(-103%); animation:curtain-left 1.2s cubic-bezier(.22,.7,.3,1) both; }
-.opening::after { right:0; transform:translateX(103%); animation:curtain-right 1.2s cubic-bezier(.22,.7,.3,1) both; }
-.opening .case-brief { animation:present-case 1.2s ease-out both; }
-.opening .speech { animation:bubble-arrival .25s 1.5s ease-out both; }
-@keyframes bubble-arrival { from { opacity:0; } to { opacity:1; } }
-@keyframes curtain-left { from { transform:translateX(0); } to { transform:translateX(-103%); } }
-@keyframes curtain-right { from { transform:translateX(0); } to { transform:translateX(103%); } }
-@keyframes present-case { 0%,25% { opacity:.3; transform:translateY(20px) scale(.95) rotate(-2deg); } 75% { opacity:1; transform:translateY(-2px); } to { opacity:1; transform:none; } }
-
+/* The standalone demo has no UI kit, so it brings plain stand-ins. */
 @layer court-preview {
  .standalone button,.standalone input { font:inherit; }
  .standalone button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:0 16px; border:1px solid var(--line); border-radius:4px; background:transparent; color:var(--ink); cursor:pointer; }
- .standalone button:hover:not(:disabled) { background-image:linear-gradient(#00000008,#00000008); }
+ .standalone button:hover:not(:disabled) { background-image:linear-gradient(#0000000d,#0000000d); }
  .standalone button:disabled { opacity:.5; cursor:default; }
- .standalone button[aria-pressed="true"] { background-color:var(--state-selected, #e6eef9); }
  .standalone .btn-primary { background-color:var(--accent); border-color:transparent; color:var(--c-contrast, #fff); }
  .standalone .btn-text { border-color:transparent; padding:0 8px; }
- .standalone .btn-icon { width:40px; min-width:40px; padding:0; border-color:transparent; border-radius:50%; }
- .standalone input { width:100%; min-height:40px; padding:8px 16px; border:1px solid var(--input-border-color, var(--line)); border-radius:8px; background:var(--input-bg, #f3f3f3); color:var(--ink); }
- .standalone label { display:block; margin-bottom:4px; color:var(--muted); font-size:13px; }
- .standalone :focus-visible { outline:2px solid var(--focus-ring-color, var(--accent)); outline-offset:3px; }
- .standalone dialog { border:0; border-radius:12px; background:var(--surface); color:var(--ink); box-shadow:0 12px 32px #0004; }
+ .standalone .btn-icon { width:40px; min-width:40px; padding:0; border-color:transparent; border-radius:50%; color:var(--muted); }
+ .standalone .chip { display:inline-flex; align-items:center; min-height:24px; padding:0 8px; border:1px solid var(--line); border-radius:4px; font-size:12px; }
+ .standalone input { width:100%; min-height:40px; padding:8px 16px; border:1px solid var(--line); border-radius:8px; background:#f3f3f3; color:var(--ink); }
+ .standalone label { display:block; margin-bottom:4px; color:var(--muted); font-size:12px; }
+ .standalone :focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+ .standalone dialog { width:min(560px, calc(100vw - 32px)); border:0; border-radius:12px; background:#fff; color:var(--ink); box-shadow:0 12px 32px #0004; }
  .standalone dialog::backdrop { background:#0006; }
 }
 </style>
@@ -337,22 +306,21 @@ fieldset { border:0; padding:0; margin:0; min-inline-size:0; }
  <symbol id="leaf" viewBox="0 0 24 24"><path d="M5 18C-2 4 12 3 21 3c0 12-4 20-16 15Zm-3 4L16 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </defs></svg>
 <div class="shell">
-
  <p class="notice" id="notice" role="status" aria-live="polite"></p>
- <div class="court">
-  <div class="chamber">
-   <div class="court-tools" aria-label="Court controls"><fieldset id="case-navigation" hidden><p class="eyebrow" id="hearing-phase">1 · Make your case</p><button class="btn-text" id="change-case" aria-haspopup="dialog" aria-controls="picker">Change case</button></fieldset><div>
-    <button class="btn-icon" id="motion" aria-label="Animations" aria-pressed="true" title="Pause animations"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><g class="on"><path d="M9 6v12m6-12v12"/></g><path class="off" d="m9 5 10 7-10 7Z"/></g></svg></button>
-    <button class="btn-icon" id="sound" aria-label="Cat sounds" aria-pressed="false" title="Turn cat sounds on"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="on" d="M16 8q4 4 0 8m3-11q6 7 0 14"/><path class="off" d="m17 9 5 6m0-6-5 6"/></g></svg></button>
-   </div></div>
-   <fieldset id="workspace" disabled aria-label="Procrastination Cat Court">
-   <main id="chamber">
-   <section class="welcome" id="welcome">
-    <div id="welcome-judge"><div id="court-cats"><div class="cat-cast">
+ <div class="court" id="court" hidden>
+  <div class="court-tools" role="group" aria-label="Court controls">
+   <p id="hearing-phase"></p>
+   <fieldset id="case-navigation" hidden><button class="btn-text" id="change-case" aria-haspopup="dialog" aria-controls="picker">Change case</button></fieldset>
+   <button class="btn-icon" id="motion" aria-label="Animations" aria-pressed="true" title="Pause animations"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path class="on" d="M9 6v12m6-12v12"/><path class="off" d="m9 5 10 7-10 7Z"/></g></svg></button>
+   <button class="btn-icon" id="sound" aria-label="Cat sounds" aria-pressed="false" title="Turn cat sounds on"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="on" d="M16 8q4 4 0 8m3-11q6 7 0 14"/><path class="off" d="m17 9 5 6m0-6-5 6"/></g></svg></button>
+  </div>
+  <fieldset id="workspace" disabled aria-label="Procrastination Cat Court">
+  <main id="chamber">
+   <section id="welcome">
+    <div class="room" id="welcome-room"><div id="court-cats"><div class="cat-cast">
     <div class="cat-card"><div class="speech" data-cat="prosecutor" role="status" aria-label="Prosecutor Pounce"><p id="prosecution"></p></div><button type="button" class="pet-cat" id="pet-prosecutor" aria-label="Give Prosecutor Pounce a head scratch" title="Even prosecutors need scritches">
     <span class="miau-bubble" aria-hidden="true"></span><svg class="prosecutor" id="prosecutor" data-pose="welcome" viewBox="0 0 200 188" role="img" aria-label="Prosecutor Pounce, a fluffy gray kitten holding an enormous evidence folder"><g class="awake-cat">
-     <ellipse class="cat-ground" cx="102" cy="173" rx="69" ry="8" fill="#e2d6bf"/>
-     <path class="cat-backdrop" d="M38 137V78a62 62 0 0 1 124 0v59" fill="#eee3e2"/><path class="cat-backdrop-line" d="M44 134V78a56 56 0 0 1 112 0v56" fill="none" stroke="#dececf"/>
+     <ellipse class="cat-ground" cx="102" cy="173" rx="69" ry="8"/>
      <path class="pounce-tail" d="M136 143c33 9 38-8 29-19-6-8-12-2-8 4" fill="none" stroke="#8f8a9d" stroke-width="10" stroke-linecap="round"/>
      <path d="M62 161v-32q0-24 38-24t38 24v32" fill="#766273"/><path d="m87 111 13 15 13-15-5 36H92Z" fill="#fff8ee"/>
      <g class="pounce-head">
@@ -381,8 +349,8 @@ fieldset { border:0; padding:0; margin:0; min-inline-size:0; }
      <ellipse cx="78" cy="169" rx="12" ry="5" fill="#b9b1c1"/><ellipse cx="124" cy="169" rx="12" ry="5" fill="#b9b1c1"/>
      <path class="pounce-heart" d="M153 49c-15-9-10-17-4-15 2 0 4 2 4 2s2-2 4-2c6-2 11 6-4 15Z" fill="#b6798c"/>
     </g><g class="sleeping-cat">
- <ellipse class="cat-ground" cx="100" cy="166" rx="76" ry="9"/>
- <path class="cat-backdrop" d="M29 153V91a71 71 0 0 1 142 0v62Z"/>
+ <ellipse class="cat-ground" cx="100" cy="181" rx="84" ry="6"/>
+ <path class="fabric" d="M24 146q76-14 152 0-9 17 0 34-76 11-152 0 9-17 0-34Z"/><path class="seam" d="M32 152q68-11 136 0m0 22q-68 9-136 0"/><g fill="#d3b27a"><circle cx="24" cy="146" r="4"/><circle cx="176" cy="146" r="4"/><circle cx="24" cy="180" r="4"/><circle cx="176" cy="180" r="4"/></g>
  <ellipse cx="110" cy="140" rx="57" ry="28" fill="#aaa3b4"/>
  <path d="M154 143q18 28-36 20-35-5-20-18 11-10 22 1" fill="none" stroke="#8f8a9d" stroke-width="13" stroke-linecap="round"/>
  <path d="m45 124-3-25 21 15 18-9 6 24" fill="#aaa3b4" stroke="#8f8a9d"/>
@@ -393,13 +361,14 @@ fieldset { border:0; padding:0; margin:0; min-inline-size:0; }
  <path d="m59 141 7 0-4 4Z" fill="#b97d89"/><path d="M62 145q-1 5 4 4" fill="none" stroke="#94695b"/>
  <ellipse cx="43" cy="143" rx="5" ry="3" fill="#e7a7af" opacity=".6"/>
  <ellipse cx="67" cy="158" rx="13" ry="5" fill="#aaa3b4"/><path d="m62 156 1 4m4-4 1 4" stroke="#8f8a9d"/>
- </g></svg><span class="sneeze-bubble" aria-hidden="true"><span>Objection!</span><span>Achoo!</span></span></button><span class="cat-name">Prosecutor Pounce</span><span class="cat-job">Very prepared. Very pettable.</span></div>
-    <div class="cat-card judge-card"><div class="speech" data-cat="judge" role="status" aria-label="Justice Later"><p id="observation"></p><p id="shrink-guidance" hidden>“Just one paw-sized step. Something you could begin in five minutes.”</p></div><button type="button" class="pet-cat" id="pet-judge" aria-label="Give Justice Later a head scratch" title="Head scritches are welcome">
+ <g class="zzz" aria-hidden="true"><text x="96" y="98">z</text><text x="110" y="80" font-size="1.3em">z</text><text x="128" y="58" font-size="1.7em">z</text></g>
+ </g></svg><span class="sneeze-bubble" aria-hidden="true"><span>Objection!</span><span>Achoo!</span></span></button><span class="cat-name">Prosecutor Pounce</span></div>
+    <div class="cat-card judge-card"><div class="speech" data-cat="judge" role="status" aria-label="Justice Later"><p id="observation"></p></div><button type="button" class="pet-cat" id="pet-judge" aria-label="Give Justice Later a head scratch" title="Head scritches are welcome">
     <span class="miau-bubble" aria-hidden="true"></span><svg class="judge" id="judge" data-pose="welcome" viewBox="0 0 200 188" role="img" aria-label="Justice Later, a round ginger kitten in a powdered wig"><g class="awake-cat">
      <defs><linearGradient id="ginger-fur" x2="0" y2="1"><stop stop-color="#f4cb91"/><stop offset="1" stop-color="#dfa66c"/></linearGradient></defs>
-     <ellipse class="cat-ground" cx="100" cy="173" rx="89" ry="9" fill="#e2d6bf"/>
-     <path class="cat-backdrop" d="M25 135V58a75 75 0 0 1 150 0v77" fill="#ece2d0"/>
-     <path class="cat-backdrop-line" d="M33 128V58a67 67 0 0 1 134 0v70" fill="none" stroke="#d6c7aa"/>
+     <ellipse class="cat-ground" cx="100" cy="173" rx="89" ry="9"/>
+     <path d="M34 140V72a66 66 0 0 1 132 0v68Z" fill="#98745e"/><path class="fabric" d="M42 140V72a58 58 0 0 1 116 0v68Z"/><path class="seam" d="M50 140V74a50 50 0 0 1 100 0v66"/>
+     <circle cx="100" cy="5" r="11" fill="#d3b27a" stroke="#98745e" stroke-width="2"/><g fill="#744b3d"><ellipse cx="100" cy="8" rx="4" ry="3"/><circle cx="95" cy="4" r="1.5"/><circle cx="98.3" cy="1.5" r="1.6"/><circle cx="101.7" cy="1.5" r="1.6"/><circle cx="105" cy="4" r="1.5"/></g>
      <path class="tail" d="M131 137c30 0 38-14 34-31-2-8-10-10-12-4" fill="none" stroke="#c88e59" stroke-width="9" stroke-linecap="round"/>
      <g class="cat-body"><path d="M65 144c-3-33 7-48 35-48s38 15 35 48" fill="#625268"/>
      <path d="m88 105 12 8 12-8-4 31H92Z" fill="#fffbf0"/>
@@ -431,8 +400,8 @@ fieldset { border:0; padding:0; margin:0; min-inline-size:0; }
      <path class="heart" d="M155 54c-17-10-11-19-5-17 3 0 5 3 5 3s2-3 5-3c6-2 12 7-5 17Z" fill="#a85f68"/>
      <g class="thought" fill="#b89b70"><circle cx="149" cy="61" r="2"/><circle cx="157" cy="51" r="3"/><circle cx="168" cy="40" r="4"/></g>
     </g><g class="sleeping-cat">
- <ellipse class="cat-ground" cx="100" cy="166" rx="76" ry="9"/>
- <path class="cat-backdrop" d="M29 153V91a71 71 0 0 1 142 0v62Z"/>
+ <ellipse class="cat-ground" cx="100" cy="181" rx="84" ry="6"/>
+ <path class="fabric" d="M24 146q76-14 152 0-9 17 0 34-76 11-152 0 9-17 0-34Z"/><path class="seam" d="M32 152q68-11 136 0m0 22q-68 9-136 0"/><g fill="#d3b27a"><circle cx="24" cy="146" r="4"/><circle cx="176" cy="146" r="4"/><circle cx="24" cy="180" r="4"/><circle cx="176" cy="180" r="4"/></g>
  <ellipse cx="110" cy="140" rx="57" ry="28" fill="#f4cb91"/>
  <path d="M154 143q18 28-36 20-35-5-20-18 11-10 22 1" fill="none" stroke="#c88e59" stroke-width="13" stroke-linecap="round"/>
  <path d="m45 124-3-25 21 15 18-9 6 24" fill="#f4cb91" stroke="#c88e59"/>
@@ -443,76 +412,82 @@ fieldset { border:0; padding:0; margin:0; min-inline-size:0; }
  <path d="m59 141 7 0-4 4Z" fill="#b97d89"/><path d="M62 145q-1 5 4 4" fill="none" stroke="#94695b"/>
  <ellipse cx="43" cy="143" rx="5" ry="3" fill="#df9294" opacity=".6"/>
  <ellipse cx="67" cy="158" rx="13" ry="5" fill="#f4cb91"/><path d="m62 156 1 4m4-4 1 4" stroke="#c88e59"/>
- </g></svg></button><span class="cat-name">Justice Later</span><span class="cat-job">A soft spot for small beginnings</span></div>
-    </div><p class="cat-caption" id="cat-caption" aria-live="polite">Both accept head scritches. Just saying.</p></div></div>
-    <p class="eyebrow">Small paws. A fair hearing.</p>
-    <h2 id="welcome-title">All rise.<br>Then take one small step.</h2>
-    <p class="hint" id="return-greeting" hidden>Welcome back. We saved you a cushion.</p>
-    <p class="lede" id="welcome-copy">Bring the task you’ve been avoiding. Make your case. Leave with a little less weight on your shoulders.</p>
-    <button class="primary btn-primary" id="call-case" aria-haspopup="dialog" aria-controls="picker">Choose a case <span aria-hidden="true">→</span></button>
-    <p class="welcome-note">No shame. No life sentences.</p>
+ <g class="zzz" aria-hidden="true"><text x="96" y="98">z</text><text x="110" y="80" font-size="1.3em">z</text><text x="128" y="58" font-size="1.7em">z</text></g>
+ </g></svg></button><span class="cat-name">Justice Later</span></div>
+    </div><p class="cat-caption" id="cat-caption" aria-live="polite"></p></div></div>
+    <div class="matter">
+     <h2 id="welcome-title">All rise. Then take one small step.</h2>
+     <p class="lede" id="welcome-copy">Bring the task you’ve been avoiding. Make your case. Leave with a little less weight on your shoulders.</p>
+     <button class="btn-primary" id="call-case" aria-haspopup="dialog" aria-controls="picker">Choose a case →</button>
+     <p class="welcome-note">No shame. No life sentences.</p>
+    </div>
    </section>
    <section id="hearing" hidden>
-    <div class="scene-stage" id="hearing-stage">
-    <section id="case-brief" class="case-brief" aria-labelledby="case-title">
-     <p class="eyebrow" id="case-number"></p>
-     <h1 class="file-title" id="case-title" tabindex="-1"></h1>
-     <p class="evidence" id="evidence"></p>
-    </section>
-    <div class="judge-note" id="judge-note"><div id="hearing-judge"></div></div>
-
-    <div class="outcome" id="outcome" hidden role="region" aria-labelledby="outcome-title">
-     <div id="outcome-judge"></div>
-     <div class="stamp"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="7" ry="5"/><ellipse cx="4" cy="10" rx="2.5" ry="3"/><ellipse cx="9" cy="5" rx="2.5" ry="3"/><ellipse cx="15" cy="5" rx="2.5" ry="3"/><ellipse cx="20" cy="10" rx="2.5" ry="3"/></svg><span id="stamp"></span></div><h3 id="outcome-title" tabindex="-1"></h3><p class="outcome-copy" id="outcome-copy"></p><p class="step-title" id="step-title" hidden></p><button class="primary btn-primary" id="start-step" hidden>Start this small step →</button>
-     <button class="text-button btn-text" id="another" aria-haspopup="dialog" aria-controls="picker">Call another case →</button>
+    <div class="room" id="hearing-stage">
+     <section class="case-brief" id="case-brief" aria-labelledby="case-title">
+      <p class="hint" id="case-number"></p>
+      <h1 class="file-title" id="case-title" tabindex="-1"></h1>
+      <p class="hint" id="evidence"></p>
+      <p class="stamp" id="stamp-mark" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="7" ry="5"/><ellipse cx="4" cy="10" rx="2.5" ry="3"/><ellipse cx="9" cy="5" rx="2.5" ry="3"/><ellipse cx="15" cy="5" rx="2.5" ry="3"/><ellipse cx="20" cy="10" rx="2.5" ry="3"/></svg><span id="stamp"></span></p>
+     </section>
+     <div id="hearing-judge"></div>
     </div>
+    <div class="matter outcome" id="outcome" hidden role="region" aria-labelledby="outcome-title">
+     <h3 id="outcome-title" tabindex="-1"></h3>
+     <p class="outcome-copy" id="outcome-copy"></p>
+     <p class="step-title" id="step-title" hidden></p>
+     <div class="action-row">
+      <button class="btn-primary" id="start-step">Start this small step →</button>
+      <button class="btn-primary" id="finish">I did it! Mark it done</button>
+      <button id="restart">Start the timer again</button>
+      <button class="btn-primary" id="go-on">Next move →</button>
+     </div>
+     <div class="action-row"><button class="btn-text" id="another" aria-haspopup="dialog" aria-controls="picker">Call another case →</button></div>
     </div>
-    <fieldset id="case-controls" aria-label="Case actions">
+    <fieldset class="matter" id="case-controls" aria-label="Case actions">
     <div id="pleading">
-     <h3 class="section-heading">What’s holding you back?</h3><p class="hint">Choose your defense. The cats will suggest a kind next step.</p>
+     <h3>What’s holding you back?</h3><p class="hint">Choose your defense. The cats suggest a kind next step.</p>
      <div class="pleas" id="pleas" role="group" aria-label="Your defense">
       <button class="plea" data-plea="big" aria-pressed="false"><svg aria-hidden="true"><use href="#mountain"/></svg><span><strong>It’s too big</strong><small>I don’t know where to begin.</small></span></button>
       <button class="plea" data-plea="unclear" aria-pressed="false"><svg aria-hidden="true"><use href="#cloud"/></svg><span><strong>It’s a bit of a fog</strong><small>The next step isn’t clear.</small></span></button>
       <button class="plea" data-plea="boring" aria-pressed="false"><svg aria-hidden="true"><use href="#cup"/></svg><span><strong>I just don’t feel like it</strong><small>My enthusiasm is elsewhere.</small></span></button>
       <button class="plea" data-plea="irrelevant" aria-pressed="false"><svg aria-hidden="true"><use href="#leaf"/></svg><span><strong>It may not matter now</strong><small>Perhaps things have changed.</small></span></button>
      </div>
-     <button class="primary btn-primary" id="hear-verdict" disabled>Hear the verdict <span aria-hidden="true">→</span></button>
+     <button class="btn-primary" id="hear-verdict" disabled>Hear the verdict →</button>
     </div>
     <div id="ruling" hidden>
-     <h3 class="section-heading" id="ruling-title" tabindex="-1">Choose your next move.</h3><div class="defense-scene"><svg viewBox="0 0 64 64" aria-hidden="true">
+     <h3 id="ruling-title" tabindex="-1">Choose your next move.</h3><div class="defense-scene"><svg viewBox="0 0 64 64" aria-hidden="true">
  <g data-defense-art="big"><use href="#mountain" x="6" y="8" width="52" height="52"/><path class="scene-detail foothold" d="M7 56h9m3-7h8m3-7h7"/></g>
  <g data-defense-art="unclear" hidden><circle cx="29" cy="25" r="11" fill="currentColor" opacity=".25"/><path class="scene-detail" d="M29 7v4m-18 14h4m28 0h4M16 12l3 3m20-3-3 3"/><use class="fog" href="#cloud" x="7" y="20" width="49" height="40"/></g>
  <g data-defense-art="boring" hidden><path class="scene-detail" d="M15 28h30v16q0 10-15 10T15 44Zm30 3h5q12 8-5 13M10 57h40"/><path class="scene-detail steam" d="M24 23q-6-4 0-8t0-8m12 16q-6-4 0-8t0-8"/></g>
  <g data-defense-art="irrelevant" hidden><use class="loose-leaf" href="#leaf" x="12" y="7" width="40" height="44"/><path class="scene-detail" d="M12 56q20 5 40 0"/></g>
  </svg><div><strong id="ruling-kindness"></strong><p class="hint" id="ruling-copy"></p></div></div>
      <div class="verdicts" id="verdicts">
-      <button class="verdict" data-verdict="start"><span class="numeral" aria-hidden="true">I.</span><span><span class="recommendation" hidden>Recommended</span><strong>Make a beginning</strong><small id="start-description">Start this task’s timer. Five minutes is a fine beginning.</small></span><span aria-hidden="true">→</span></button>
-      <button class="verdict" data-verdict="shrink"><span class="numeral" aria-hidden="true">II.</span><span><span class="recommendation" hidden>Recommended</span><strong>Reduce the sentence</strong><small>Add one tiny subtask. Keep the original task intact.</small></span><span aria-hidden="true">→</span></button>
-      <button class="verdict" data-verdict="dismiss"><span class="numeral" aria-hidden="true">III.</span><span><span class="recommendation" hidden>Recommended</span><strong>Dismiss the case</strong><small>Set it aside in this court. Your task stays in your list.</small></span><span aria-hidden="true">→</span></button>
+      <button class="verdict" data-verdict="start"><span class="numeral" aria-hidden="true">I.</span><span class="chip recommendation" hidden>Recommended</span><strong id="start-title"></strong><small id="start-description"></small></button>
+      <button class="verdict" data-verdict="shrink"><span class="numeral" aria-hidden="true">II.</span><span class="chip recommendation" hidden>Recommended</span><strong>Reduce the sentence</strong><small>Add one tiny subtask to begin with.</small></button>
+      <button class="verdict" data-verdict="dismiss"><span class="numeral" aria-hidden="true">III.</span><span class="chip recommendation" hidden>Recommended</span><strong>Dismiss the case</strong><small>Set it aside in this court. Your task stays in your list.</small></button>
      </div>
-
-     <p class="hint">You have the final say. Starting a timer switches away from any running task; it won’t stop automatically after five minutes.</p>
-     <div class="action-row"><button class="text-button btn-text" id="back">← Amend my defense</button></div>
+     <p class="hint">You have the final say. A timer replaces the one that is running, and never stops by itself.</p>
+     <div class="action-row"><button class="btn-text" id="back">← Amend my defense</button></div>
     </div>
      <form class="shrink-form" id="shrink-form" hidden>
-      <h3 class="section-heading" id="shrink-title" tabindex="-1">Make it paw-sized.</h3><p class="hint">One concrete action is enough.</p><label for="small-step">Your first small step</label><input id="small-step" maxlength="200" required placeholder="e.g. Find the tax folder and open it" autocomplete="off">
-      <p class="hint">Adds a subtask with a 5-minute estimate. Your existing task, notes, and steps are kept. You can start its timer afterward.</p>
-      <div class="action-row"><button type="submit" class="primary btn-primary">Add this small step</button><button type="button" class="text-button btn-text" id="cancel-shrink">← Back to rulings</button></div>
+      <h3 id="shrink-title" tabindex="-1">Make it paw-sized.</h3><p class="hint">One concrete action is enough.</p><label for="small-step">Your first small step</label><input id="small-step" maxlength="200" required placeholder="e.g. Find the tax folder and open it" autocomplete="off" aria-describedby="shrink-effect">
+      <p class="hint" id="shrink-effect"></p>
+      <div class="action-row"><button type="submit" class="btn-primary">Add this small step</button><button type="button" class="btn-text" id="cancel-shrink">← Back to rulings</button></div>
      </form>
     </fieldset>
-
    </section>
   </main>
   <dialog class="picker" id="picker" aria-labelledby="picker-title" aria-describedby="picker-hint"><section class="docket">
    <div class="docket-top"><h2 id="picker-title">Choose a case</h2><button class="picker-close btn-icon" id="close-picker" type="button" aria-label="Close task picker">×</button></div>
    <p class="docket-intro" id="picker-hint">The task is on trial. Your worth is not.</p>
-   <label class="search-label" for="search">Find a task</label><input class="search" id="search" type="search" placeholder="Search unfinished business…" autocomplete="off">
-   <div class="filters" aria-label="Case status"><button class="btn-text" id="open-filter" aria-pressed="true">Open · 0</button><button class="btn-text" id="dismissed-filter" aria-pressed="false">Dismissed · 0</button></div>
+   <label for="search">Find a task</label><input id="search" type="search" placeholder="Search unfinished business…" autocomplete="off">
+   <div class="filters" role="group" aria-label="Case status"><button class="btn-text" id="open-filter" aria-pressed="true">Open · 0</button><button class="btn-text" id="dismissed-filter" aria-pressed="false">Dismissed · 0</button></div>
    <p class="notice" id="picker-status" role="status"></p>
    <ul class="case-list" id="cases"></ul><p class="docket-empty" id="empty" hidden></p>
   </section></dialog>
  </fieldset>
- </div></div>
+ </div>
  <p class="demo" id="demo" hidden>Demo court · Changes reset on reload.</p>
 </div>
 <script>
@@ -520,190 +495,227 @@ fieldset { border:0; padding:0; margin:0; min-inline-size:0; }
 const $ = id => document.getElementById(id);
 document.documentElement.classList.toggle('standalone', window.parent === window);
 const demo = !window.PluginAPI && window.parent === window;
-const demoTasks = [
- { id:'tax', title:'Finally sort out my tax return', timeEstimate:7200000, subTaskIds:[], isDone:false },
- { id:'website', title:'Give my personal website some love', timeEstimate:5400000, subTaskIds:[], isDone:false },
- { id:'dentist', title:'Make that dentist appointment', timeEstimate:600000, subTaskIds:[], isDone:false },
- { id:'inbox', title:'Reply to the email I keep reopening', timeEstimate:900000, subTaskIds:[], isDone:false },
- { id:'hobby', title:'Learn to make sourdough', timeEstimate:0, subTaskIds:[], isDone:false }
-];
+let tasks = [], byId = new Map(), cases = [], dismissed = [], today = '', dayOffset = 0;
+let started = null; // { case, task }: what the court started last, so it can ask how it went
+let selectedId = null, activeId = null; // the case on trial, and the task its outcome buttons act on
+let plea = null, filter = 'open', busy = false, ready = false;
+let syncTimer, syncing = false, syncPending = false, dataEpoch = 0, syncError = '';
+let soundEnabled = recall('sound') === 'on', audioContext, soundOutput, catVoice, gavelStop;
+let motionPaused = recall('motion') === 'paused', gavelTimer, focusTimer, sneezeTimer, sneezeStop;
+let defenseChanges = 0, hasOpened = false, returning = false;
+const petTimers = new Map(), voiceTimers = [], debateTimers = [];
+const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)');
+const STEP = 300000; // a small step takes five minutes
+
 // Demo data lives only in this page. It never uses a real host or persists task edits.
+const daysAgo = days => Date.now() - days * 864e5;
+const demoTasks = [
+ { id:'website', title:'Give my personal website some love', timeEstimate:5400000, timeSpent:2700000, created:daysAgo(96), subTaskIds:[], isDone:false },
+ { id:'tax', title:'Finally sort out my tax return', timeEstimate:7200000, created:daysAgo(40), dueDay:dayOf(daysAgo(12)), subTaskIds:[], isDone:false },
+ { id:'dentist', title:'Make that dentist appointment', timeEstimate:600000, created:daysAgo(23), subTaskIds:[], isDone:false },
+ { id:'inbox', title:'Reply to the email I keep reopening', timeEstimate:900000, created:daysAgo(5), dueDay:dayOf(Date.now()), subTaskIds:[], isDone:false },
+ { id:'hobby', title:'Learn to make sourdough', timeEstimate:0, created:daysAgo(400), subTaskIds:[], isDone:false }
+];
 let demoSaved = null;
 const api = window.PluginAPI || (demo ? {
  getTasks: async () => structuredClone(demoTasks),
  loadSyncedData: async () => demoSaved,
  persistDataSynced: async value => { demoSaved = value; },
- dispatchAction: async () => {},
+ startTracking: async () => {},
+ updateTask: async (id, changes) => { Object.assign(demoTasks.find(task => task.id === id), changes); },
  addTask: async data => {
-  const id = 'step-' + crypto.randomUUID();
-  demoTasks.push({ ...data, id, isDone:false, subTaskIds:[] });
-  demoTasks.find(task => task.id === data.parentId).subTaskIds.push(id);
+  const id = 'step-' + crypto.randomUUID(), parent = demoTasks.find(task => task.id === data.parentId);
+  parent.timeEstimate = (parent.subTaskIds.length ? parent.timeEstimate : 0) + STEP;
+  demoTasks.push({ ...data, id, isDone:false, subTaskIds:[] }); parent.subTaskIds.push(id);
   return id;
  }
 } : null);
-let tasks = [], dismissed = [], selectedId = null, plea = null, filter = 'open', busy = false, ready = false, createdStepId = null, stepStarted = false;
-let syncTimer, syncing = false, syncPending = false, dataEpoch = 0, syncError = '';
-let soundEnabled = false, audioContext, soundOutput, catVoice;
-let motionPaused = false, gavelTimer, focusTimer, sneezeTimer, sneezeStop;
-let defenseChanges = 0, hasOpened = false, returning = false;
-const petTimers = new Map(), voiceTimers = [], debateTimers = [];
-const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)');
-function updateMotion() {
- const still = motionPaused || reducedMotion.matches;
- document.documentElement.classList.toggle('still', still);
- if (still) clearSneeze();
- $('motion').setAttribute('aria-pressed', String(!still));
- $('motion').disabled = reducedMotion.matches;
- $('motion').title = reducedMotion.matches ? 'Animations disabled by your reduced-motion preference' : still ? 'Enable animations' : 'Pause animations';
+
+// ---------- Small helpers
+/** Choices for this device only. The court also works when the browser blocks storage. */
+function recall(key) { try { return localStorage.getItem('ridonculous-cat-court-' + key); } catch { return null; } }
+function remember(key, value) { try { localStorage.setItem('ridonculous-cat-court-' + key, value); } catch { /* Then it lasts until the view closes. */ } }
+/** "2h 30m", as the app writes it. Nothing below half a minute. */
+function duration(ms) {
+ const minutes = Math.round((ms || 0) / 60000);
+ return [minutes >= 60 && `${Math.floor(minutes / 60)}h`, minutes % 60 && `${minutes % 60}m`].filter(Boolean).join('\u00a0');
 }
-function poseCourt(pose, slot) {
- stopDebate();
- clearTimeout(gavelTimer); clearTimeout(focusTimer); clearSneeze();
- catVoice?.(); clearVoice();
- for (const timer of petTimers.values()) clearTimeout(timer);
- petTimers.clear();
- document.querySelectorAll('.pet-heart').forEach(heart => heart.remove());
- if (slot) $(slot).append($('court-cats'));
- // Restart a short reaction even when the same defense is chosen again.
- for (const id of ['judge','prosecutor']) {
-  delete $('pet-' + id).dataset.resting;
-  const cat = $(id); cat.dataset.pose = '';
-  void cat.getBoundingClientRect(); cat.dataset.pose = pose;
- }
- const caption = pose === 'sleep' ? 'The prosecution rests. So does the judge.' : pose === 'verdict' ? 'A small victory. Two very proud cats.' : pose === 'welcome' ? 'Both accept head scritches. Just saying.' : 'Small paws. Undivided attention.';
- if ($('cat-caption').textContent !== caption) $('cat-caption').textContent = caption;
- if (pose === 'verdict') {
-  speakCat('prosecutor', false, .58);
-  // The gavel makes contact 45% into its 900ms swing. Actions never wait for it.
-  if (document.documentElement.classList.contains('still')) gavel();
-  else gavelTimer = setTimeout(() => { if (!document.hidden) gavel(); }, 405);
- }
+function span(days) {
+ const [count, unit] = days < 14 ? [days, 'day'] : days < 61 ? [Math.round(days / 7), 'week'] : days < 730 ? [Math.round(days / 30.4), 'month'] : [Math.round(days / 365), 'year'];
+ return `${count} ${unit}${count === 1 ? '' : 's'}`;
 }
-const defenses = {
- big: { quote:'“The court finds this mountain guilty of impersonating a single task.”', recommendation:'shrink', ruling:'A smaller sentence is in order. Give this task a first step you can actually see.' },
- unclear: { quote:'“You cannot be expected to follow instructions written in fog.”', recommendation:'shrink', ruling:'Make the next action concrete. Opening a document or writing one question counts.' },
- boring: { quote:'“Enthusiasm is excused from today’s proceedings. A small beginning will suffice.”', recommendation:'start', ruling:'Try a beginning, with permission to stop. You don’t have to finish to make progress.' },
- irrelevant: { quote:'“A past version of you made this plan. The court allows new evidence.”', recommendation:'dismiss', ruling:'You may let this case rest. Dismissal only changes this court’s docket, and you can reopen it.' }
-};
-const prosecutionLines = {
- big:'“Your Honor, this appears to be several tasks in a trench coat.”',
- unclear:'“I cannot locate the first step. I even checked under the desk.”',
- boring:'“I brought a strongly worded… excuse me. Was that a sunbeam?”',
- irrelevant:'“New evidence, Your Honor: perhaps this task has served its purpose.”'
-};
+/** The day of a timestamp in Super Productivity, whose day can start later than midnight. */
+function dayOf(timestamp) {
+ const date = new Date(timestamp - dayOffset);
+ return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, '0')).join('-');
+}
+/** The day a task is planned for; a time wins over a day, as in the app. */
+function dueOf(task) { return task.dueWithTime ? dayOf(task.dueWithTime) : task.dueDay; }
+function daysUntil(day) { return Math.round((Date.parse(day) - Date.parse(today)) / 864e5); }
+/** How long the task has been getting away with it. */
+function record(task) {
+ const due = dueOf(task), wait = due ? daysUntil(due) : null, age = task.created ? -daysUntil(dayOf(task.created)) : 0;
+ if (wait < 0) return `Missed its court date ${wait === -1 ? 'yesterday' : `${span(-wait)} ago`}`;
+ if (wait !== null) return `Court date ${['is today', 'is tomorrow'][wait] || `in ${span(wait)}`}`;
+ return age > 6 ? `At large for ${span(age)}` : '';
+}
+function facts(task) {
+ const estimate = duration(task.timeEstimate), served = duration(task.timeSpent), steps = openSteps(task).length;
+ return [record(task), estimate && `${estimate} estimated`, served && `${served} served`, steps && `${steps} ${steps === 1 ? 'step' : 'steps'} left`].filter(Boolean).join(' · ');
+}
+
+// ---------- Tasks and the docket
+function taskById(id) { return byId.get(id); }
+function eligible(task) { return Boolean(task && !task.isDone && !task.parentId); }
+function openSteps(task) { return (task.subTaskIds || []).map(taskById).filter(child => child && !child.isDone); }
+/** What starting this case would start: its next step, the task itself, or nothing if every step is done. */
+function nextTask(task) { return (task.subTaskIds || []).length ? openSteps(task)[0] : task; }
+// "Won't do" also counts as done in the app, but it deserves another verdict.
+function dropped(task) { return Boolean(task.wontDoOn && task.wontDoOn === task.doneOn); }
+/** Longest avoided first: missed dates, then by age. Tasks planned for a later day aren't avoiding anyone yet. */
+function sortCases(list) {
+ const key = new Map(list.map(task => { const due = dueOf(task); return [task, due && due !== today ? [due < today ? 0 : 2, Date.parse(due)] : [1, task.created || 0]]; }));
+ return list.sort((a, b) => key.get(a)[0] - key.get(b)[0] || key.get(a)[1] - key.get(b)[1]);
+}
+function readSaved(raw) {
+ if (raw === null) return { dismissed:[], started:null };
+ let value;
+ try { value = JSON.parse(raw); } catch { value = null; }
+ if (value?.version !== 1 || !Array.isArray(value.dismissed) || !value.dismissed.every(id => typeof id === 'string')) throw Error('The court’s saved docket could not be read. It has not been overwritten.');
+ return { dismissed:[...new Set(value.dismissed)], started:value.started?.case && value.started.task ? value.started : null };
+}
+async function load() {
+ const [latest, saved, day] = await Promise.all([api.getTasks(), api.loadSyncedData(), api.getDayContext?.()]);
+ if (!Array.isArray(latest)) throw Error('The task list could not be read. Please try again.');
+ return { latest, day, ...readSaved(saved) };
+}
+function apply(file) {
+ ({ latest:tasks, dismissed, started } = file); byId = new Map(tasks.map(task => [task.id, task]));
+ dayOffset = file.day?.startOfNextDayDiffMs || 0; today = file.day?.todayStr || dayOf(Date.now());
+ cases = sortCases(tasks.filter(eligible));
+}
+/** Saves the docket. What the court shows only changes once that worked. */
+async function save(change = {}) {
+ const next = { dismissed, started, ...change };
+ try { await api.persistDataSynced(JSON.stringify({ version:1, dismissed:next.dismissed, ...(next.started && { started:next.started }) })); }
+ catch { throw Error('The court couldn’t save this docket change. Your task has not been changed. Check the docket before retrying.'); }
+ ({ dismissed, started } = next); renderDocket();
+}
 function notify(message) {
  $('notice').textContent = $('picker').open ? '' : message;
  $('picker-status').textContent = $('picker').open ? message : '';
 }
-function taskById(id) { return tasks.find(task => task.id === id); }
-function eligible(task) { return task && !task.isDone && !task.parentId; }
-function topLevelTasks() { return tasks.filter(eligible); }
-function estimate(ms) { return ms > 0 ? `${Math.round(ms / 60000)} min estimated` : 'No estimate needed to begin'; }
-function readSaved(raw) {
- if (raw === null) return [];
- let value;
- try { value = JSON.parse(raw); } catch { value = null; }
- if (value?.version !== 1 || !Array.isArray(value.dismissed) || !value.dismissed.every(id => typeof id === 'string')) throw Error('The court’s saved docket could not be read. It has not been overwritten.');
- return [...new Set(value.dismissed)];
-}
-async function getTasks() {
- const value = await api.getTasks();
- if (!Array.isArray(value)) throw Error('The task list could not be read. Please try again.');
- return value;
-}
+function element(name, className, text) { return Object.assign(document.createElement(name), { className, textContent:text }); }
 function renderDocket() {
  const focusedId = $('cases').contains(document.activeElement) ? document.activeElement.dataset.taskId : null;
- const scrollTop = $('cases').scrollTop;
- const all = topLevelTasks();
- $('open-filter').textContent = `Open · ${all.filter(task => !dismissed.includes(task.id)).length}`;
- $('dismissed-filter').textContent = `Dismissed · ${all.filter(task => dismissed.includes(task.id)).length}`;
+ const scrollTop = $('cases').scrollTop, isResting = task => dismissed.includes(task.id);
+ $('open-filter').textContent = `Open · ${cases.filter(task => !isResting(task)).length}`;
+ $('dismissed-filter').textContent = `Dismissed · ${cases.filter(isResting).length}`;
  $('open-filter').setAttribute('aria-pressed', String(filter === 'open'));
  $('dismissed-filter').setAttribute('aria-pressed', String(filter === 'dismissed'));
  const query = $('search').value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
- const visible = all.filter(task => dismissed.includes(task.id) === (filter === 'dismissed') && query.every(word => task.title.toLocaleLowerCase().includes(word)));
- $('cases').replaceChildren();
- for (const task of visible) {
-  const li = document.createElement('li'), button = document.createElement('button');
-  button.className = 'case-item btn-text'; button.dataset.taskId = task.id;
-  button.title = task.title;
+ const visible = cases.filter(task => isResting(task) === (filter === 'dismissed') && query.every(word => task.title.toLocaleLowerCase().includes(word)));
+ $('cases').replaceChildren(...visible.map(task => {
+  const row = document.createElement('li'), button = element('button', 'case-item btn-text');
+  button.dataset.taskId = task.id; button.title = task.title;
   button.setAttribute('aria-pressed', String(task.id === selectedId));
-  const number = document.createElement('small'), title = document.createElement('strong'), meta = document.createElement('span');
-  number.textContent = `Case ${String(all.indexOf(task) + 1).padStart(3, '0')} · ${filter === 'dismissed' ? 'Dismissed' : 'Awaiting a hearing'}`;
-  title.textContent = task.title;
-  meta.className = 'case-meta'; meta.textContent = filter === 'dismissed' ? 'Reopen this case ↗' : estimate(task.timeEstimate);
-  button.append(number, title, meta); li.append(button); $('cases').append(li);
+  button.append(element('strong', '', task.title), element('small', '', filter === 'dismissed' ? 'Reopen ↗' : `Case ${caseNumber(task)}`));
+  if (facts(task)) button.append(element('small', 'case-meta', facts(task)));
   button.addEventListener('click', () => filter === 'dismissed' ? reopen(task.id) : selectCase(task.id));
- }
+  row.append(button); return row;
+ }));
  $('cases').scrollTop = scrollTop;
  if (focusedId) ([...$('cases').querySelectorAll('button')].find(button => button.dataset.taskId === focusedId) || $('search')).focus({ preventScroll:true });
  $('empty').hidden = visible.length > 0;
- $('empty').textContent = query.length ? 'No matching cases. Try a different search.' : filter === 'dismissed' ? 'No dismissed cases. The filing cabinet is enjoying the peace.' : all.length ? 'The docket is clear. Dismissed cases can be reopened any time.' : 'No unfinished main tasks. A peaceful day in court. Add a task in Super Productivity to bring a case.';
+ $('empty').textContent = query.length ? 'No matching cases. Try a different search.' : filter === 'dismissed' ? 'No dismissed cases. The filing cabinet is enjoying the peace.' : cases.length ? 'The docket is clear. Dismissed cases can be reopened any time.' : 'No unfinished main tasks. A peaceful day in court. Add a task in Super Productivity to bring a case.';
 }
-function focusHeading(id, scrollId = id) { $(id).focus({ preventScroll:true }); if (matchMedia('(max-width:650px)').matches) $(scrollId).scrollIntoView({ block:'start' }); }
+function caseNumber(task) { return String(cases.indexOf(task) + 1).padStart(3, '0'); }
+
+// ---------- The hearing
+const defenses = {
+ big: { judge:'“The court finds this mountain guilty of impersonating a single task.”', prosecutor:'“Your Honor, this appears to be several tasks in a trench coat.”', recommendation:'shrink', kindness:'One foothold is enough.', ruling:'A smaller sentence is in order. Give this task a first step you can actually see.' },
+ unclear: { judge:'“You cannot be expected to follow instructions written in fog.”', prosecutor:'“I cannot locate the first step. I even checked under the desk.”', recommendation:'shrink', kindness:'A little clarity counts.', ruling:'Make the next action concrete. Opening a document or writing one question counts.' },
+ boring: { judge:'“Enthusiasm is excused today. A small beginning will suffice.”', prosecutor:'“I brought a strongly worded… excuse me. Was that a sunbeam?”', recommendation:'start', kindness:'A small start. No enthusiasm required.', ruling:'Try a beginning, with permission to stop. You don’t have to finish to make progress.' },
+ irrelevant: { judge:'“A past version of you made this plan. The court allows new evidence.”', prosecutor:'“New evidence, Your Honor: perhaps this task has served its purpose.”', recommendation:'dismiss', kindness:'You are allowed to let a leaf fall.', ruling:'You may let this case rest. Dismissal only changes this court’s docket, and you can reopen it.', objection:'“The prosecution withdraws its objection. May I keep the folder?”' },
+ // Not a choice: after a finished step, the hearing goes on without another defense.
+ momentum: { recommendation:'start', kindness:'You have momentum.', ruling:'Carry on, add another small step, or let the case rest. All three are honorable.', objection:'“The prosecution has nothing to add. It is purring.”' }
+};
+const phases = { defense:'1 · Make your case', ruling:'2 · Choose your ruling', shrink:'2 · One small step', outcome:'3 · Court adjourned' };
+function say(judge, prosecutor) { $('observation').textContent = judge; $('prosecution').textContent = prosecutor; }
+function focusHeading(id, scrollId) {
+ const narrow = matchMedia('(max-width:650px)').matches;
+ $(id).focus({ preventScroll:true }); (narrow ? $(scrollId) : $(id).closest('.matter')).scrollIntoView({ block:narrow ? 'start' : 'nearest' });
+}
 function updateEvidence(task) {
- $('case-title').textContent = task.title;
- const children = (task.subTaskIds || []).map(taskById).filter(child => child && !child.isDone);
- $('evidence').textContent = `${estimate(task.timeEstimate)} · ${children.length ? `${children.length} unfinished step${children.length === 1 ? '' : 's'} · ` : ''}One task. A kinder next step.`;
+ $('case-title').textContent = $('folder-title').textContent = task.title;
+ $('evidence').textContent = facts(task) || 'One task. A kinder next step.';
  const next = nextTask(task);
- $('start-description').textContent = next && next.id !== task.id ? `Start the next unfinished step: ${next.title}` : next ? 'Start this task’s timer. Five minutes is a fine beginning.' : 'All existing steps are done. Add a new step or dismiss the case.';
- document.querySelector('[data-verdict="start"]').disabled = !next;
+ document.querySelector('[data-verdict="start"]').dataset.closes = String(!next);
+ $('start-title').textContent = next ? 'Make a beginning' : 'Close the case';
+ $('start-description').textContent = !next ? 'Every step is done. Mark the whole task as done.' : next === task ? 'Start this task’s timer. Five minutes is a fine beginning.' : `Start the next unfinished step: ${next.title}`;
+ // The app adds up the times of a task's steps. A first step therefore replaces the task's own estimate and takes over its tracked time.
+ const estimate = duration(task.timeEstimate), served = duration(task.timeSpent);
+ const changes = (task.subTaskIds || []).length ? [] : [estimate && `its ${estimate} estimate is replaced by these 5 minutes`, served && `the ${served} tracked so far move to this step, with the 5 minutes on top`].filter(Boolean);
+ $('shrink-effect').textContent = 'Adds a subtask with a 5-minute estimate. Notes and other steps stay as they are.' + (changes.length ? ` Super Productivity adds up the times of a task’s steps, so ${changes.join(', and ')}.` : '');
 }
 function showHearingStage(stage) {
  $('hearing').dataset.stage = stage;
  for (const [id, phase] of [['pleading','defense'], ['ruling','ruling'], ['shrink-form','shrink'], ['outcome','outcome']]) $(id).hidden = stage !== phase;
- $('judge-note').hidden = stage === 'outcome';
- $('observation').hidden = stage === 'shrink';
+ $('case-controls').hidden = $('evidence').hidden = stage === 'outcome'; $('stamp-mark').hidden = stage !== 'outcome';
  $('hearing-stage').classList.remove('opening');
- $('shrink-guidance').hidden = stage !== 'shrink';
- $('hearing-phase').textContent = { defense:'1 · Make your case', ruling:'2 · Choose your ruling', shrink:'2 · One small step', outcome:'3 · Court adjourned' }[stage];
+ $('hearing-phase').textContent = phases[stage];
+}
+/** Puts a case in the courtroom. */
+function openFile(task) {
+ $('hearing').classList.remove('cozy'); document.querySelector('.confetti')?.remove();
+ selectedId = task.id; activeId = plea = null;
+ const number = task.isDone ? 'closed' : caseNumber(task);
+ $('case-number').textContent = `Case ${number}`; $('folder-case-number').textContent = `CASE ${number}`.toUpperCase();
+ $('welcome').hidden = true; $('hearing').hidden = false; $('case-navigation').hidden = false;
+ $('case-controls').disabled = false; $('hear-verdict').disabled = true; $('small-step').value = '';
+ document.querySelectorAll('[data-plea]').forEach(button => button.setAttribute('aria-pressed', 'false'));
+ updateEvidence(task); caption(''); notify('');
 }
 function selectCase(id) {
  if (busy || !ready || !eligible(taskById(id))) return;
- $('picker').close();
- $('hearing').classList.remove('cozy');
- selectedId = id; plea = null; createdStepId = null; stepStarted = false;
- $('case-controls').disabled = false;
- $('case-number').textContent = `Case ${String(topLevelTasks().findIndex(task => task.id === id) + 1).padStart(3, '0')}`;
- $('welcome').hidden = true; $('hearing').hidden = false; $('case-navigation').hidden = false;
+ $('picker').close(); openFile(taskById(id)); renderDocket();
  showHearingStage('defense');
- $('hear-verdict').disabled = true;
- document.querySelectorAll('[data-plea]').forEach(button => button.setAttribute('aria-pressed','false'));
- $('observation').textContent = '“The court accepts ‘I’m stuck’ as a valid opening statement.”';
- $('prosecution').textContent = '“Your Honor, I submit Exhibit A: one rather intimidating task.”';
- $('judge-note').hidden = false;
- $('folder-case-number').textContent = 'CASE ' + String(topLevelTasks().findIndex(task => task.id === id) + 1).padStart(3, '0');
- $('folder-title').textContent = taskById(id).title;
- $('small-step').value = ''; notify(''); updateEvidence(taskById(id)); renderDocket();
- openCourt();
-}
-function openCourt() {
- const stage = $('hearing-stage');
- stage.classList.remove('opening'); void stage.offsetWidth; stage.classList.add('opening');
+ say('“The court accepts ‘I’m stuck’ as a valid opening statement.”', '“Your Honor, I submit Exhibit A: one rather intimidating task.”');
+ void $('hearing-stage').offsetWidth; $('hearing-stage').classList.add('opening');
  poseCourt('arrival', 'hearing-judge'); $('judge').dataset.pose = 'welcome';
  debate('opening', 1.5);
- focusHeading('case-title');
+ $('case-title').focus({ preventScroll:true });
  document.querySelector('.court-tools').scrollIntoView({ block:'start' });
 }
-function nextTask(task) {
- if (!(task.subTaskIds || []).length) return task;
- return task.subTaskIds.map(taskById).find(child => child && child.parentId === task.id && !child.isDone);
+function showRuling() {
+ const { recommendation, kindness, ruling, objection } = defenses[plea];
+ showHearingStage('ruling');
+ const last = plea === 'momentum' && !nextTask(taskById(selectedId));
+ $('ruling-kindness').textContent = last ? 'Every step is done.' : kindness; $('ruling-copy').textContent = last ? 'You may close the case, or give it another small step.' : ruling;
+ document.querySelectorAll('[data-defense-art]').forEach(art => { art.toggleAttribute('hidden', art.dataset.defenseArt !== (plea === 'momentum' ? 'big' : plea)); });
+ say('“Having considered the evidence, the court orders a little kindness.”', objection || '“The prosecution requests one manageable next step. And a biscuit.”');
+ document.querySelectorAll('[data-verdict]').forEach(button => {
+  const recommended = button.dataset.verdict === recommendation;
+  button.classList.toggle('recommended', recommended); button.querySelector('.recommendation').hidden = !recommended;
+ });
+ $('back').hidden = plea === 'momentum';
 }
 // Re-read tasks and the docket before every ruling: another device may have changed either.
 async function freshCase(allowDismissed = false) {
- const [latest, saved] = await Promise.all([getTasks(), api.loadSyncedData()]);
- tasks = latest; dismissed = readSaved(saved); renderDocket();
+ apply(await load()); renderDocket();
  const task = taskById(selectedId);
  if (!eligible(task)) throw Error('This task was completed, removed, or moved under another task. Choose another case from the docket.');
  if (!allowDismissed && dismissed.includes(task.id)) throw Error('This case was dismissed in the meantime. Reopen it from the Dismissed docket to continue.');
  updateEvidence(task); return task;
 }
+/** Runs one action at a time. An action that ends in a verdict returns true, and the keyboard follows it there. */
 async function run(action) {
  if (busy || !ready) return;
  dataEpoch++;
  const focused = document.activeElement;
- busy = true; $('workspace').disabled = true; $('case-navigation').disabled = true; $('workspace').setAttribute('aria-busy','true'); notify('');
- try { await action(); } catch (error) { notify(error.message || 'The court hit a snag. Please try again.'); }
- finally { busy = false; $('workspace').disabled = false; $('case-navigation').disabled = false; $('workspace').removeAttribute('aria-busy');
+ busy = true; $('workspace').disabled = $('case-navigation').disabled = true; $('workspace').setAttribute('aria-busy', 'true'); notify('');
+ try { if (await action()) focusHeading('outcome-title', 'hearing-stage'); } catch (error) { notify(error.message || 'The court hit a snag. Please try again.'); }
+ finally { busy = false; $('workspace').disabled = $('case-navigation').disabled = false; $('workspace').removeAttribute('aria-busy');
   // Disabling the fieldset blurs the clicked button; give keyboard users their place back after an error.
   if ([document.body, $('picker')].includes(document.activeElement) && focused?.isConnected) focused.focus();
   scheduleSync();
@@ -712,133 +724,191 @@ async function run(action) {
 async function initialize() {
  if (busy) return;
  dataEpoch++; stopDebate();
- busy = true; ready = false; $('workspace').disabled = true; $('case-navigation').disabled = true; notify('Opening the court’s docket…');
+ busy = true; ready = false; $('workspace').disabled = $('case-navigation').disabled = true;
+ const slow = setTimeout(notify, 500, 'Opening the court’s docket…');
  try {
   if (!api) throw Error('The Super Productivity connection is unavailable. Reopen the plugin from the app.');
-  const [newTasks, saved] = await Promise.all([getTasks(), api.loadSyncedData()]);
-  const newDismissed = readSaved(saved);
-  tasks = newTasks; dismissed = newDismissed; selectedId = null; ready = true; syncError = '';
+  apply(await load()); selectedId = null; ready = true; syncError = '';
   if (!hasOpened) {
    try { returning = sessionStorage.getItem('ridonculous-cat-court-visited') === 'true'; sessionStorage.setItem('ridonculous-cat-court-visited', 'true'); } catch { /* A greeting never depends on storage access. */ }
    hasOpened = true;
   }
-  $('hearing').classList.remove('cozy');
-  $('case-navigation').hidden = true; $('welcome').hidden = false; $('hearing').hidden = true; renderDocket(); showWelcome(); notify('');
+  clearTimeout(slow); notify(''); $('court').hidden = false; renderDocket();
+  if (!resume()) showWelcome();
  } catch (error) { syncError = (error.message || 'The court could not open.') + ' The court will retry automatically.'; notify(syncError); scheduleSync(3000); }
- finally { busy = false; $('workspace').disabled = !ready; $('case-navigation').disabled = !ready; if (syncPending) scheduleSync(); }
+ finally { clearTimeout(slow); busy = false; $('workspace').disabled = $('case-navigation').disabled = !ready; if (syncPending) scheduleSync(); }
 }
 function showWelcome() {
- $('return-greeting').hidden = !returning;
- const empty = !topLevelTasks().some(task => !dismissed.includes(task.id));
+ const empty = !cases.some(task => !dismissed.includes(task.id));
+ $('hearing').classList.remove('cozy'); $('hearing').hidden = $('case-navigation').hidden = true; $('welcome').hidden = false;
+ $('hearing-phase').textContent = 'Small paws. A fair hearing.';
  $('welcome-title').textContent = empty ? 'Nothing before the court.' : 'All rise. Then take one small step.';
  $('welcome-copy').textContent = empty ? 'A perfectly respectable situation. The cats are taking a well-earned nap.' : 'Bring the task you’ve been avoiding. Make your case. Leave with a little less weight on your shoulders.';
  $('call-case').textContent = empty ? 'Browse the docket →' : 'Choose a case →';
- poseCourt(empty ? 'sleep' : 'welcome', 'welcome-judge');
+ caption(empty ? 'The prosecution rests. So does the judge.' : returning ? 'Welcome back. We saved you a cushion.' : 'Both accept head scritches. Just saying.');
+ poseCourt(empty ? 'sleep' : 'welcome', 'welcome-room');
+}
+
+// ---------- Verdicts
+function offer(...ids) { for (const id of ['start-step','finish','restart','go-on']) { $(id).hidden = !ids.includes(id); $(id).disabled = false; } }
+function conclude(stamp, title, copy, { step = '', offers = [] } = {}) {
+ $('hearing').classList.remove('cozy'); showHearingStage('outcome');
+ $('stamp').textContent = stamp; $('outcome-title').textContent = title; $('outcome-copy').textContent = copy;
+ $('step-title').textContent = step; $('step-title').hidden = !step; offer(...offers);
+}
+function result(...verdict) {
+ conclude(...verdict);
+ $('hearing-stage').classList.remove('arrive'); void $('hearing-stage').offsetWidth; $('hearing-stage').classList.add('arrive');
+ poseCourt('verdict', 'hearing-judge');
+ return true;
+}
+/** The cats nap beside a case in progress. */
+function settle() {
+ $('hearing').classList.add('cozy');
+ $('hearing-phase').textContent = '3 · A quiet beginning';
+ $('outcome-title').textContent = 'Court is quietly rooting for you.';
+ poseCourt('sleep', 'hearing-judge');
 }
 function settleForFocus() {
  clearTimeout(focusTimer);
- const settle = () => {
-  $('hearing').classList.add('cozy');
-  $('hearing-phase').textContent = '3 · A quiet beginning';
-  $('outcome-title').textContent = 'Court is quietly rooting for you.';
-  poseCourt('sleep', 'outcome-judge');
- };
- if (document.documentElement.classList.contains('still')) settle();
- else focusTimer = setTimeout(settle, 1800);
+ if (document.documentElement.classList.contains('still')) settle(); else focusTimer = setTimeout(settle, 1800);
 }
-function result(stamp, title, copy, stepTitle = '') {
- showHearingStage('outcome');
- $('stamp').textContent = stamp; $('outcome-title').textContent = title; $('outcome-copy').textContent = copy;
- $('step-title').textContent = stepTitle; $('step-title').hidden = !stepTitle;
- $('start-step').hidden = !createdStepId; $('start-step').disabled = false; $('start-step').textContent = 'Start this small step →';
- $('outcome').classList.remove('arrive'); void $('outcome').offsetWidth; $('outcome').classList.add('arrive');
- $('judge-note').hidden = true; poseCourt('verdict', 'outcome-judge'); focusHeading('outcome-title', 'outcome');
+async function startTimer(task, problem) {
+ try { await api.startTracking(task.id); } catch { throw Error(problem); }
+ activeId = task.id; started = { case:selectedId, task:activeId };
+ save().catch(() => {}); // The timer runs. Only the court's memory of it depends on this.
 }
 async function startCase() {
+ const closes = document.querySelector('[data-verdict="start"]').dataset.closes === 'true';
  await run(async () => {
   const task = await freshCase(), next = nextTask(task);
-  if (!next) throw Error('Every existing step is already done. Add a new small step or dismiss this case.');
-  try { await api.dispatchAction({ type:'[Task] SetCurrentTask', id:next.id }); }
-  catch { throw Error('The timer start could not be confirmed. Check the app’s timer before trying again.'); }
-  result('Beginning granted', 'A beginning is on the record.', demo ? 'Demo ruling: this would start the task’s timer in Super Productivity. Five minutes is enough to begin; stopping remains up to you.' : 'The timer has been started. Give yourself permission to try for five minutes. Stop it in Super Productivity whenever you’re ready.', next.title);
-  settleForFocus();
+  if (closes !== !next) throw Error('The steps of this task just changed. Have another look before you rule.');
+  if (!next) { await markDone(task); return adjourn(task); }
+  await startTimer(next, 'The timer start could not be confirmed. Check the app’s timer before trying again.');
+  result('Beginning granted', 'A beginning is on the record.', demo ? 'Demo ruling: in Super Productivity, the task’s timer would now be running. Five minutes is enough to begin; stopping remains up to you.' : 'The timer is running. Give yourself permission to try for five minutes, and stop it in Super Productivity whenever you’re ready.', { step:next.title, offers:['finish'] });
+  settleForFocus(); return true;
  });
 }
-async function saveDismissed(next) {
- try { await api.persistDataSynced(JSON.stringify({ version:1, dismissed:next })); }
- catch { throw Error('The court couldn’t save this docket change. Your task has not been changed. Check the docket before retrying.'); }
- dismissed = next; renderDocket();
+async function markDone(task) {
+ try { await api.updateTask(task.id, { isDone:true }); }
+ catch { throw Error('The task could not be marked done. Check it in the app before trying again.'); }
+ task.isDone = true; // the app reports the same in a moment
+}
+/** What the court started is done: celebrate once, and offer what is left of the case. */
+function adjourn(task) {
+ const trial = taskById(selectedId), isStep = trial !== task, next = nextTask(trial);
+ activeId = null;
+ if (started?.case === trial.id && (trial.isDone || started.task === task.id)) { started = null; save().catch(() => {}); } // At worst, the court celebrates twice.
+ if (!trial.isDone) { plea = 'momentum'; updateEvidence(trial); }
+ const rest = { step:isStep ? task.title : '', offers:trial.isDone ? [] : ['go-on'] };
+ if (dropped(task)) return result(`${isStep ? 'Step' : 'Case'} dropped`, 'You let it go.', 'Deciding against something is a decision, too. The court respects it.', rest);
+ if (trial.isDone) { result('Case closed', 'It’s done. Actually done.', 'You finished the task you were avoiding. The court is adjourned, and the cats are unreasonably proud.'); return shred(); }
+ return result('Step served', 'One step down.', next ? 'The court is impressed. Carry on while you’re at it, or stop here and feel good about it.' : 'That was the last step on file. Close the case, or give it another small step.', rest);
+}
+/** The files of a closed case go up in confetti. */
+function shred() {
+ const paper = element('div', 'confetti'); paper.setAttribute('aria-hidden', 'true');
+ for (let i = 0; i < 36; i++) {
+  const scrap = element('i'); scrap.style.cssText = `left:${Math.random() * 100}%;--drift:${Math.random() * 120 - 60}px;--spin:${Math.random() * 900 - 450}deg;animation-delay:${.4 + Math.random() * .9}s;animation-duration:${2 + Math.random() * 1.4}s`;
+  paper.append(scrap);
+ }
+ $('hearing-stage').append(paper); setTimeout(() => paper.remove(), 5000);
+ return true;
+}
+/** Picks up the case the court started last. The task may have been finished anywhere in the meantime. */
+function resume() {
+ const trial = started && taskById(started.case), task = started && taskById(started.task);
+ if (!trial || !task || trial.parentId || dismissed.includes(trial.id)) return false;
+ openFile(trial); activeId = task.id;
+ const over = [task, trial].find(done => done.isDone);
+ if (over) return adjourn(over);
+ conclude('Beginning granted', '', 'This case is still open. Say the word when it’s done, or start the timer again if it isn’t running.', { step:task.title, offers:['finish', 'restart'] });
+ settle(); return true;
 }
 async function dismissCase() {
  await run(async () => {
   await freshCase(true); // also refreshes the docket, preserving other devices' dismissals
-  await saveDismissed([...new Set([...dismissed, selectedId])]);
-  result('Case dismissed', 'You may put this down.', 'This case is resting in the Dismissed docket. Your task is still in Super Productivity, exactly as it was. You can reopen the case any time.');
+  await save({ dismissed:[...new Set([...dismissed, selectedId])], started:started?.case === selectedId ? null : started });
+  return result('Case dismissed', 'You may put this down.', 'This case is resting in the Dismissed docket. Your task is still in Super Productivity, exactly as it was. You can reopen the case any time.');
  });
 }
 async function reopen(id) {
  let reopened = false;
  await run(async () => {
-  const [latest, saved] = await Promise.all([getTasks(), api.loadSyncedData()]);
-  tasks = latest;
+  apply(await load());
   if (!eligible(taskById(id))) { renderDocket(); throw Error('This task was completed, removed, or moved under another task, so its case can’t be reopened.'); }
-  await saveDismissed(readSaved(saved).filter(value => value !== id)); reopened = true;
+  await save({ dismissed:dismissed.filter(value => value !== id) }); reopened = true;
  });
  if (reopened) { filter = 'open'; selectCase(id); }
 }
+
+// ---------- The cats
+function updateMotion() {
+ const still = motionPaused || reducedMotion.matches;
+ document.documentElement.classList.toggle('still', still);
+ if (still) clearSneeze();
+ $('motion').setAttribute('aria-pressed', String(!still));
+ $('motion').disabled = reducedMotion.matches;
+ $('motion').title = reducedMotion.matches ? 'Animations disabled by your reduced-motion preference' : still ? 'Enable animations' : 'Pause animations';
+}
+function caption(text) { if ($('cat-caption').textContent !== text) $('cat-caption').textContent = text; }
+function poseCourt(pose, slot) {
+ stopDebate();
+ clearTimeout(gavelTimer); clearTimeout(focusTimer); clearSneeze();
+ catVoice?.(); gavelStop?.(); clearVoice();
+ for (const timer of petTimers.values()) clearTimeout(timer);
+ petTimers.clear();
+ document.querySelectorAll('.pet-heart').forEach(heart => heart.remove());
+ if (slot && $('court-cats').parentElement !== $(slot)) $(slot).append($('court-cats'));
+ // Restart a short reaction even when the same defense is chosen again.
+ for (const id of ['judge','prosecutor']) {
+  delete $('pet-' + id).dataset.resting;
+  const cat = $(id); cat.dataset.pose = '';
+  void cat.getBoundingClientRect(); cat.dataset.pose = pose;
+ }
+ if (pose === 'verdict') {
+  speakCat('prosecutor', { delay:1 });
+  // The gavel first makes contact 405ms into its swing. Actions never wait for it.
+  if (document.documentElement.classList.contains('still')) gavel();
+  else gavelTimer = setTimeout(() => { if (!document.hidden) gavel(); }, 405);
+ }
+}
+// A small surprise for people who keep changing their mind.
 function clearSneeze() {
  clearTimeout(sneezeTimer); sneezeStop?.(); sneezeStop = null;
- if ($('prosecutor').dataset.pose === 'sneeze') {
-  $('prosecutor').dataset.pose = plea || 'listen';
-  $('cat-caption').textContent = 'Small paws. Undivided attention.';
- }
+ if ($('prosecutor').dataset.pose === 'sneeze') $('prosecutor').dataset.pose = plea || 'listen';
 }
 function sneeze() {
  $('prosecutor').dataset.pose = 'sneeze';
- $('cat-caption').textContent = '“Objection! … Achoo!” The prosecution requests a tissue.';
- sneezeTimer = setTimeout(() => {
-  $('prosecutor').dataset.pose = plea || 'listen';
-  $('cat-caption').textContent = 'Small paws. Undivided attention.';
- }, 1350);
+ caption('“Objection! … Achoo!” The prosecution requests a tissue.');
+ sneezeTimer = setTimeout(() => { $('prosecutor').dataset.pose = plea || 'listen'; }, 1350);
  if (!soundEnabled || audioContext?.state !== 'running') return;
- try {
-  const ctx = audioContext, start = ctx.currentTime + .55;
-  const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * .14), ctx.sampleRate);
-  const samples = buffer.getChannelData(0);
-  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-  const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
-  source.buffer = buffer; filter.type = 'bandpass'; filter.frequency.value = 1800; filter.Q.value = .7;
-  gain.gain.setValueAtTime(0, start); gain.gain.linearRampToValueAtTime(.035, start + .015); gain.gain.exponentialRampToValueAtTime(.001, start + .14);
-  source.connect(filter); filter.connect(gain); gain.connect(soundOutput);
-  const cleanup = () => { source.disconnect(); filter.disconnect(); gain.disconnect(); if (sneezeStop === stop) sneezeStop = null; };
-  const stop = () => { try { source.stop(); } catch { /* Already ended. */ } cleanup(); };
-  sneezeStop = stop; source.onended = cleanup; source.start(start);
- } catch { /* The visual sneeze works without audio. */ }
+ // The burst comes with the "Achoo!" on screen.
+ try { sneezeStop = play(bus => achoo(bus, audioContext.currentTime + .28)); } catch { /* The visual sneeze works without audio. */ }
 }
-// Short, interruptible exchanges. Existing written dialogue stays available throughout.
+// Short, interruptible exchanges. The written dialogue stays available throughout.
 function stopDebate() {
  const active = debateTimers.length > 0;
  debateTimers.splice(0).forEach(clearTimeout);
  for (const id of ['judge','prosecutor']) delete $(id).dataset.chat;
  document.querySelectorAll('.speech').forEach(speech => speech.classList.remove('is-speaking'));
- if (active) { catVoice?.(); clearVoice(); $('cat-caption').textContent = 'Small paws. Undivided attention.'; }
+ if (active) { catVoice?.(); clearVoice(); }
 }
 function debate(stage, delay = 0) {
  stopDebate();
  if (document.hidden) return;
  const turns = stage === 'opening'
-  ? [['prosecutor','Miau!',1.04], ['judge','Mrr-miau?',.96]]
+  ? [['prosecutor','Miau!',1.04], ['judge','Miau?',.96]]
   : stage === 'ruling'
-  ? [['prosecutor','Miau?',1.08], ['judge','Miau.',.94], ['prosecutor','Mrrp?',1.02], ['judge','Miau!',1]]
-  : [['prosecutor','Miau!',1.08], ['judge','Miau?',.98], ['prosecutor','Miaaau!',1.12], ['judge','Mrr. Miau.',.94]];
+  ? [['prosecutor','Miau?',1.08], ['judge','Miau.',.94], ['prosecutor','Mew?',1.02], ['judge','Miau!',1]]
+  : [['prosecutor','Miau!',1.08], ['judge','Miau?',.98], ['prosecutor','Miaaau!',1.12], ['judge','Miau.',.94]];
  const turn = ([id, line, tone]) => {
   if (document.hidden) { stopDebate(); return; }
   for (const cat of ['judge','prosecutor']) delete $(cat).dataset.chat;
   $(id).dataset.chat = 'speaking';
   $('pet-' + id).querySelector('.miau-bubble').textContent = line;
   document.querySelectorAll('.speech').forEach(speech => speech.classList.toggle('is-speaking', speech.dataset.cat === id));
-  if ($('cat-caption').textContent !== 'A little miau-debate. A kinder way forward.') $('cat-caption').textContent = 'A little miau-debate. A kinder way forward.';
-  speakCat(id, false, 0, tone, line.includes('?'));
+  speakCat(id, { line, tone });
  };
  turns.forEach((line, index) => {
   const wait = delay + index * .88;
@@ -850,74 +920,110 @@ function clearVoice() {
  voiceTimers.splice(0).forEach(clearTimeout);
  for (const id of ['judge','prosecutor']) delete $(id).dataset.voice;
 }
-function speakCat(id, purr = false, delay = 0, tone = 1, question = false) {
+function speakCat(id, { delay = 0, purring = false, ...voice } = {}) {
  clearVoice();
  const cat = $(id);
  const begin = () => { cat.dataset.voice = 'meow'; };
  if (delay) voiceTimers.push(setTimeout(begin, delay * 1000)); else begin();
- voiceTimers.push(setTimeout(() => { if (purr) cat.dataset.voice = 'purr'; else delete cat.dataset.voice; }, (delay + .73) * 1000));
- if (purr) voiceTimers.push(setTimeout(() => { delete cat.dataset.voice; }, (delay + 1.7) * 1000));
- catSound(id, purr, delay, tone, question);
+ voiceTimers.push(setTimeout(() => { if (purring) cat.dataset.voice = 'purr'; else delete cat.dataset.voice; }, (delay + .73) * 1000));
+ if (purring) voiceTimers.push(setTimeout(() => { delete cat.dataset.voice; }, (delay + 2.2) * 1000));
+ catSound(id, { ...voice, delay, purring });
 }
-function gavel() {
- if (!soundEnabled) return;
- try {
-  const ctx = audioContext; if (!ctx || ctx.state !== 'running') return;
-  const oscillator = ctx.createOscillator(), gain = ctx.createGain();
-  oscillator.type = 'triangle'; oscillator.frequency.setValueAtTime(180,ctx.currentTime); oscillator.frequency.exponentialRampToValueAtTime(55,ctx.currentTime + .09);
-  gain.gain.setValueAtTime(0,ctx.currentTime); gain.gain.linearRampToValueAtTime(.075,ctx.currentTime + .004); gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime + .15);
-  oscillator.connect(gain); gain.connect(soundOutput); oscillator.start(); oscillator.stop(ctx.currentTime + .16);
-  oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
- } catch { /* Sound is decoration; the ruling must still succeed. */ }
+// ---------- Sounds. All of them are synthesized here; nothing is recorded or loaded.
+/** An audio node with its settings applied, playing into the target. */
+function make(type, settings, target) {
+ const made = audioContext['create' + type]();
+ for (const [key, value] of Object.entries(settings)) { if (made[key] instanceof AudioParam) made[key].value = value; else made[key] = value; }
+ made.connect(target); return made;
 }
-function catSound(cat, purr = false, delay = 0, tone = 1, question = false) {
+let noise;
+function hiss(target) {
+ if (!noise) { noise = new AudioBuffer({ length:48000, sampleRate:48000 }); noise.getChannelData(0).forEach((_, i, samples) => { samples[i] = Math.random() * 2 - 1; }); }
+ return make('BufferSource', { buffer:noise, loop:true }, target);
+}
+/** Plays the [source, start, end] lines a composer adds to its output. The returned function ends them early, without a click. */
+function play(compose, done) {
+ const bus = make('Gain', { gain:1 }, soundOutput), parts = compose(bus);
+ for (const [source, start, end] of parts) { source.start(start); source.stop(end); }
+ parts.at(-1)[0].onended = () => { bus.disconnect(); done?.(); };
+ return () => { const now = audioContext.currentTime; bus.gain.setTargetAtTime(0, now, .012); for (const [source, start] of parts) source.stop(Math.max(now, start) + .06); };
+}
+// The resonances of a cat's mouth in Hz, for each sound it can shape.
+const MOUTH = { m:[530,2120,4660,7000], ah:[1870,2970,5720,7840], oo:[720,1590,5090,7420], ee:[660,4770,6250,7840] };
+/** "Miau": a buzzing voice with some breath, through a mouth that opens for the "ah" and closes for the "oo". */
+function miau(bus, start, { length, pitch, melody, level, mouth = [['m',0],['ah',.1],['ah',.3],['oo',.9]], attack = .07, breath = .22, low = 670 }) {
+ const volume = make('Gain', { gain:0 }, bus);
+ volume.gain.setValueAtTime(0, start);
+ for (const [at, loud] of [[attack / length, 1], [.52, .75], [1, 0]]) volume.gain.linearRampToValueAtTime(level * loud, start + at * length);
+ let throat = make('BiquadFilter', { type:'highshelf', frequency:2300, gain:23 }, make('BiquadFilter', { type:'highpass', frequency:low }, volume));
+ for (let i = 0; i < 4; i++) {
+  throat = make('BiquadFilter', { type:'lowpass', Q:11.7 }, throat);
+  for (const [shape, at] of mouth) throat.frequency[at ? 'linearRampToValueAtTime' : 'setValueAtTime'](MOUTH[shape][i] * pitch ** .5, start + at * length);
+ }
+ const voice = make('Oscillator', { type:'sawtooth' }, throat), [first, high, last] = melody;
+ voice.frequency.setValueCurveAtTime(Float32Array.from({ length:24 }, (_, i) => {
+  const x = i / 23;
+  return pitch * (x < .38 ? first + (high - first) * Math.sin(x / .38 * Math.PI / 2) : high + (last - high) * (1 - Math.cos((x - .38) / .62 * Math.PI)) / 2);
+ }), start, length);
+ return [[hiss(make('Gain', { gain:breath }, throat)), start, start + length], [voice, start, start + length]];
+}
+/** A purr: about 25 soft beats a second, while breathing out, in and out again. */
+function purr(bus, start, pitch) {
+ const rate = audioContext.sampleRate, buffer = audioContext.createBuffer(1, Math.ceil(rate * 2.3), rate), samples = buffer.getChannelData(0);
+ [1, .6, .9].forEach((loud, breath) => {
+  const from = breath * .75;
+  for (let at = from; at < from + .69; at += (breath % 2 ? 1.07 : 1) / (24.7 * pitch) * (.97 + Math.random() * .06)) {
+   const beat = loud * Math.sin(Math.min(1, (at - from) / .657) * Math.PI) ** .6 * (.75 + Math.random() * .25), first = Math.floor(at * rate);
+   for (let i = 0; i < rate * .04; i++) { const t = i / rate; samples[first + i] += beat * ((Math.random() * 2 - 1) * Math.exp(-t / .009) + 1.8 * Math.sin(2 * Math.PI * 62 * t) * Math.exp(-t / .0144)); }
+  }
+ });
+ const chest = make('BiquadFilter', { type:'lowpass', frequency:768, Q:.7 }, make('Gain', { gain:.3 }, bus)), tone = (frequency, Q, gain) => make('BiquadFilter', { type:'bandpass', frequency, Q }, make('Gain', { gain }, chest));
+ const source = make('BufferSource', { buffer }, tone(149, 2.2, 1.28)); source.connect(tone(433, 2.9, .63)); source.connect(tone(2110, 3.5, .19));
+ return [source, start, start + 2.3];
+}
+/** What a cat says. The line sets the melody: a rising "miau?", a long "miaaau", a short "mew". */
+function catSound(cat, { line = 'Miau!', tone = 1, delay = 0, purring = false } = {}) {
  if (!soundEnabled || document.hidden || audioContext?.state !== 'running') return;
  try {
-  catVoice?.(); // Repeated scritches replace the previous voice instead of getting louder.
-  const ctx = audioContext, start = ctx.currentTime + delay, pitch = (cat === 'judge' ? 1 : 1.22) * tone;
-  const voice = ctx.createOscillator(), mouth = ctx.createBiquadFilter(), nose = ctx.createBiquadFilter(), volume = ctx.createGain();
-  const nodes = [voice, mouth, nose, volume], sources = [voice];
-  // A voiced “mi-au”: rising pitch and two moving vowel resonances, then a soft fall.
-  // A small harmonic set softens the bright edge of a raw sawtooth on headphones.
-  voice.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(6), Float32Array.of(0, 1, .5, .25, .12, .06)));
-  voice.frequency.setValueAtTime(440 * pitch, start);
-  voice.frequency.exponentialRampToValueAtTime(690 * pitch, start + .12);
-  voice.frequency.exponentialRampToValueAtTime(540 * pitch, start + .28);
-  voice.frequency.exponentialRampToValueAtTime((question ? 620 : 290) * pitch, start + .63);
-  for (const [filter, low, high, end] of [[mouth, 700, 1300, 480], [nose, 1900, 2300, 850]]) {
-   filter.type = 'bandpass'; filter.Q.value = 3;
-   filter.frequency.setValueAtTime(low * pitch, start);
-   filter.frequency.exponentialRampToValueAtTime(high * pitch, start + .2);
-   filter.frequency.exponentialRampToValueAtTime(end * pitch, start + .64);
-   voice.connect(filter); filter.connect(volume);
-  }
-  volume.gain.setValueAtTime(0, start);
-  volume.gain.linearRampToValueAtTime(.12, start + .055);
-  volume.gain.linearRampToValueAtTime(.09, start + .27);
-  volume.gain.exponentialRampToValueAtTime(.001, start + .68);
-  volume.gain.linearRampToValueAtTime(0, start + .72);
-  volume.connect(soundOutput); voice.start(start); voice.stop(start + .73);
-  if (purr) {
-   const rumble = ctx.createOscillator(), flutter = ctx.createOscillator(), depth = ctx.createGain(), pulse = ctx.createGain(), warmth = ctx.createGain();
-   nodes.push(rumble, flutter, depth, pulse, warmth); sources.push(rumble, flutter);
-   rumble.type = 'triangle'; rumble.frequency.value = 65 * pitch;
-   flutter.frequency.value = 24; depth.gain.value = .35; pulse.gain.value = .65;
-   flutter.connect(depth); depth.connect(pulse.gain);
-   warmth.gain.setValueAtTime(0, start + .6);
-   warmth.gain.linearRampToValueAtTime(.045, start + .8);
-   warmth.gain.linearRampToValueAtTime(0, start + 1.65);
-   rumble.connect(pulse); pulse.connect(warmth); warmth.connect(soundOutput);
-   for (const source of [rumble, flutter]) { source.start(start + .6); source.stop(start + 1.7); }
-  }
-  const cleanup = () => {
-   for (const source of sources) { try { source.stop(); } catch { /* Already ended. */ } }
-   nodes.forEach(node => node.disconnect());
-   if (catVoice === cleanup) catVoice = null;
-  };
-  catVoice = cleanup; sources.at(-1).onended = cleanup;
+  catVoice?.(); // A new voice replaces the previous one instead of getting louder.
+  const start = audioContext.currentTime + delay, pitch = (cat === 'judge' ? 1 : 1.22) * tone, length = line.includes('aaa') ? .9 : line.includes('au') ? .8 : .45;
+  const stop = play(bus => [
+   ...miau(bus, start, { length, pitch, melody:line.includes('?') ? [330, 500, 620] : [330, 525, 387], level:.017 }),
+   ...(purring ? [purr(bus, start + .6, cat === 'judge' ? 1 : 1.12)] : []),
+  ], () => { if (catVoice === stop) catVoice = null; });
+  catVoice = stop;
  } catch { /* A quiet cat must never interrupt a task action. */ }
 }
-$('demo').hidden = !demo;
+/** "Ah… tchoo!": a small gasp, then a burst of air with some voice in it. */
+function achoo(bus, start) {
+ const burst = make('Gain', { gain:0 }, bus), choo = start + .27, voice = { pitch:1.19, breath:.57, low:334 };
+ burst.gain.setValueAtTime(0, choo); burst.gain.linearRampToValueAtTime(.07, choo + .045); burst.gain.exponentialRampToValueAtTime(.033, choo + .11); burst.gain.exponentialRampToValueAtTime(.0001, choo + .52);
+ const air = hiss(make('BiquadFilter', { type:'highpass', frequency:1230 }, make('BiquadFilter', { type:'peaking', frequency:3300, Q:3.5, gain:18 }, make('BiquadFilter', { type:'lowpass', frequency:8400 }, burst))));
+ return [
+  ...miau(bus, start, { ...voice, length:.27, melody:[500,543,724], level:.007, mouth:[['ah',0],['ee',1]], attack:.05 }),
+  ...miau(bus, choo + .06, { ...voice, length:.36, melody:[413,527,425], level:.038, mouth:[['ee',0],['oo',.4]], attack:.012 }),
+  [air, choo, choo + .52],
+ ];
+}
+/** Two knocks: wood that rings for a moment, in a room with a little echo. */
+function gavel() {
+ if (!soundEnabled || audioContext?.state !== 'running') return;
+ try {
+  const rate = audioContext.sampleRate, now = audioContext.currentTime;
+  gavelStop = play(bus => {
+   const echo = audioContext.createBuffer(1, Math.ceil(rate * .29), rate), dry = make('Gain', { gain:.28 }, bus), parts = [];
+   echo.getChannelData(0).forEach((_, i, samples) => { samples[i] = i < rate * .008 ? 0 : (Math.random() * 2 - 1) * Math.exp(-i / samples.length * 5); });
+   dry.connect(make('Convolver', { buffer:echo }, make('Gain', { gain:.41 }, bus)));
+   for (const [at, loud] of [[now, .8], [now + .26, 1]]) for (const [frequency, ring, gain] of [[0, .016, .15], [1490, .023, .25], [348, .122, .2], [872, .087, .8]]) {
+    const hit = make('Gain', { gain:0 }, dry);
+    hit.gain.setValueAtTime(0, at); hit.gain.linearRampToValueAtTime(loud * gain, at + .0015); hit.gain.exponentialRampToValueAtTime(.0005, at + ring);
+    parts.push([frequency ? make('Oscillator', { frequency }, hit) : hiss(hit), at, at + ring]);
+   }
+   // The echo outlasts the knocks, so a silent source keeps the output connected until it has faded.
+   parts.push([make('ConstantSource', { offset:0 }, dry), now, now + .9]); return parts;
+  });
+ } catch { /* Sound is decoration; the ruling must still succeed. */ }
+}
 for (const id of ['judge','prosecutor']) $('pet-' + id).addEventListener('click', event => {
  stopDebate(); clearSneeze();
  if (id === 'judge') clearTimeout(gavelTimer);
@@ -931,33 +1037,40 @@ for (const id of ['judge','prosecutor']) $('pet-' + id).addEventListener('click'
  cat.style.setProperty('--lean-x', `${(x - .5) * 14}px`);
  cat.style.setProperty('--lean-angle', `${(x - .5) * 18}deg`);
  button.querySelector('.pet-heart')?.remove();
- const heart = document.createElement('span'); heart.className = 'pet-heart'; heart.textContent = '♥'; heart.setAttribute('aria-hidden','true');
+ const heart = element('span', 'pet-heart', '♥'); heart.setAttribute('aria-hidden', 'true');
  heart.style.setProperty('--touch-x', `${x * 100}%`); heart.style.setProperty('--touch-y', `${y * 100}%`); button.append(heart);
  cat.dataset.pose = ''; void cat.getBoundingClientRect(); cat.dataset.pose = 'pet';
- petTimers.set(id, setTimeout(() => { heart.remove(); cat.dataset.pose = resting ? 'sleep' : 'listen'; delete button.dataset.resting; petTimers.delete(id); }, 1700));
- $('cat-caption').textContent = id === 'judge' ? 'Miau! Purrmission granted. You may approach the fluff.' : 'Mrrp! Scritches accepted. Strictly for evidentiary purrposes.';
- speakCat(id, true);
+ petTimers.set(id, setTimeout(() => { heart.remove(); cat.dataset.pose = resting ? 'sleep' : 'listen'; delete button.dataset.resting; petTimers.delete(id); }, 2200));
+ caption(id === 'judge' ? 'Miau! Purrmission granted. You may approach the fluff.' : 'Mrrp! Scritches accepted. Strictly for evidentiary purrposes.');
+ speakCat(id, { purring:true });
 });
+
+// ---------- Controls
 updateMotion();
 reducedMotion.addEventListener('change', updateMotion);
-document.addEventListener('visibilitychange', () => { document.documentElement.classList.toggle('away', document.hidden); if (document.hidden) { clearSneeze(); stopDebate(); } else scheduleSync(0); });
-$('motion').addEventListener('click', () => { motionPaused = !motionPaused; updateMotion(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { clearSneeze(); stopDebate(); } else scheduleSync(0); });
+$('motion').addEventListener('click', () => { motionPaused = !motionPaused; remember('motion', motionPaused ? 'paused' : 'on'); updateMotion(); });
+function showSound() { $('sound').setAttribute('aria-pressed', String(soundEnabled)); $('sound').title = soundEnabled ? 'Turn cat sounds off' : 'Turn cat sounds on'; }
+async function openAudio() {
+ audioContext ||= new AudioContext();
+ if (!soundOutput) { soundOutput = audioContext.createGain(); soundOutput.connect(audioContext.destination); }
+ await audioContext.resume(); soundOutput.gain.value = soundEnabled ? 1 : 0;
+}
 $('sound').addEventListener('click', async () => {
  stopDebate();
  $('sound').disabled = true;
  try {
-  if (!soundEnabled) {
-   audioContext ||= new AudioContext();
-   if (!soundOutput) { soundOutput = audioContext.createGain(); soundOutput.connect(audioContext.destination); }
-   await audioContext.resume();
-  }
-  soundEnabled = !soundEnabled; $('sound').setAttribute('aria-pressed',String(soundEnabled)); $('sound').title = soundEnabled ? 'Turn cat sounds off' : 'Turn cat sounds on';
-  soundOutput.gain.value = soundEnabled ? 1 : 0;
+  if (!soundEnabled) await openAudio();
+  soundEnabled = !soundEnabled; remember('sound', soundEnabled ? 'on' : 'off'); showSound();
+  if (soundOutput) soundOutput.gain.value = soundEnabled ? 1 : 0;
   if (soundEnabled) speakCat('judge');
-  else { clearTimeout(gavelTimer); catVoice?.(); sneezeStop?.(); }
+  else { clearTimeout(gavelTimer); catVoice?.(); gavelStop?.(); sneezeStop?.(); }
  } catch { notify('Sound is unavailable in this browser. The court will continue quietly.'); }
  finally { $('sound').disabled = false; }
 });
+showSound();
+// Browsers only allow sound after a click or key press, so a court left with sound on wakes up with the first one.
+if (soundEnabled) for (const type of ['pointerdown','keydown']) addEventListener(type, () => { openAudio().catch(() => {}); }, { once:true, capture:true });
 $('search').addEventListener('input', renderDocket);
 for (const mode of ['open','dismissed']) $(mode + '-filter').addEventListener('click', () => { filter = mode; renderDocket(); });
 function openPicker() {
@@ -994,61 +1107,64 @@ document.querySelectorAll('[data-plea]').forEach(button => button.addEventListen
  $('hearing-stage').classList.remove('opening');
  const changed = plea && plea !== button.dataset.plea;
  plea = button.dataset.plea;
- document.querySelectorAll('[data-plea]').forEach(item => item.setAttribute('aria-pressed',String(item === button)));
- $('observation').textContent = defenses[plea].quote; $('hear-verdict').disabled = false;
- $('prosecution').textContent = prosecutionLines[plea];
+ document.querySelectorAll('[data-plea]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+ $('hear-verdict').disabled = false; say(defenses[plea].judge, defenses[plea].prosecutor);
  poseCourt(plea);
  if (changed && ++defenseChanges % 5 === 0 && !document.hidden && !document.documentElement.classList.contains('still')) sneeze();
  else debate('defense');
 }));
-$('hear-verdict').addEventListener('click', () => {
- if (!plea) return;
- showHearingStage('ruling');
- $('ruling-copy').textContent = defenses[plea].ruling;
- $('ruling-kindness').textContent = { big:'One foothold is enough.', unclear:'A little clarity counts.', boring:'A small start. No enthusiasm required.', irrelevant:'You are allowed to let a leaf fall.' }[plea];
- document.querySelectorAll('[data-defense-art]').forEach(art => { art.toggleAttribute('hidden', art.dataset.defenseArt !== plea); });
- $('observation').textContent = '“Having considered the evidence, the court orders a little kindness.”';
- $('prosecution').textContent = plea === 'irrelevant' ? '“The prosecution withdraws its objection. May I keep the folder?”' : '“The prosecution requests one manageable next step. And a biscuit.”';
- poseCourt('consider'); debate('ruling');
- document.querySelectorAll('[data-verdict]').forEach(button => {
-  const recommended = button.dataset.verdict === defenses[plea].recommendation;
-  button.classList.toggle('recommended', recommended); button.querySelector('.recommendation').hidden = !recommended;
- }); focusHeading('ruling-title', 'judge-note');
-});
+function moveOn() { showRuling(); poseCourt('consider'); debate('ruling'); focusHeading('ruling-title', 'hearing-judge'); }
+$('hear-verdict').addEventListener('click', () => { if (plea) moveOn(); });
+$('go-on').addEventListener('click', moveOn);
 $('back').addEventListener('click', () => {
  showHearingStage('defense');
  document.querySelector(`[data-plea="${plea}"]`).focus();
- $('observation').textContent = defenses[plea].quote; poseCourt(plea);
- $('prosecution').textContent = prosecutionLines[plea];
+ say(defenses[plea].judge, defenses[plea].prosecutor); poseCourt(plea);
 });
 document.querySelector('[data-verdict="start"]').addEventListener('click', startCase);
 document.querySelector('[data-verdict="dismiss"]').addEventListener('click', dismissCase);
-document.querySelector('[data-verdict="shrink"]').addEventListener('click', () => { showHearingStage('shrink'); poseCourt('consider'); $('small-step').focus(); });
-$('cancel-shrink').addEventListener('click', () => { showHearingStage('ruling'); document.querySelector('[data-verdict="shrink"]').focus(); });
+document.querySelector('[data-verdict="shrink"]').addEventListener('click', () => {
+ showHearingStage('shrink'); say('“Just one paw-sized step. Something you could begin in five minutes.”', ''); poseCourt('consider'); $('small-step').focus();
+});
+$('cancel-shrink').addEventListener('click', () => { showRuling(); document.querySelector('[data-verdict="shrink"]').focus(); });
 $('shrink-form').addEventListener('submit', async event => {
  event.preventDefault();
  const title = $('small-step').value.trim();
  if (!title) { $('small-step').setCustomValidity('A small step still needs a name.'); $('small-step').reportValidity(); return; }
  await run(async () => {
   const parent = await freshCase();
-  try { createdStepId = await api.addTask({ title, parentId:parent.id, timeEstimate:300000, isIgnoreShortSyntax:true }); }
+  // A first step takes over the time tracked so far, so its five minutes come on top.
+  const tracked = (parent.subTaskIds || []).length ? 0 : parent.timeSpent || 0;
+  try { activeId = await api.addTask({ title, parentId:parent.id, timeEstimate:tracked + STEP, isIgnoreShortSyntax:true }); }
   catch { throw Error('The new step could not be confirmed. Check this task’s subtasks in the app before trying again, to avoid adding it twice.'); }
-  result('Sentence reduced', 'Small enough to start.', 'One five-minute subtask has been added. The original task and its other steps are still there. You can start this step now, or return to it later.', title);
+  return result('Sentence reduced', 'Small enough to start.', 'One five-minute step is now part of your task. Start it right away, or come back to it later.', { step:title, offers:['start-step'] });
  });
 });
 $('small-step').addEventListener('input', () => $('small-step').setCustomValidity(''));
 $('start-step').addEventListener('click', () => run(async () => {
  await freshCase();
- const step = taskById(createdStepId);
+ const step = taskById(activeId);
  if (!step || step.isDone) throw Error('That small step is no longer available. Check its status in Super Productivity.');
- try { await api.dispatchAction({ type:'[Task] SetCurrentTask', id:step.id }); }
- catch { throw Error('Your small step was saved, but the timer start could not be confirmed. Check the app’s timer before trying again.'); }
- stepStarted = true; $('start-step').disabled = true; $('start-step').textContent = demo ? 'Demo start recorded ✓' : 'Timer start recorded ✓';
- $('outcome-title').focus({ preventScroll:true }); // the focused button was just disabled
- poseCourt('verdict'); settleForFocus();
- $('outcome-copy').textContent = demo ? 'Demo ruling: your new step’s timer would now start. No real tasks have been changed.' : 'Your small step’s timer has been started. Stop it in Super Productivity whenever you’re ready; five minutes is a suggestion, not an automatic limit.';
+ await startTimer(step, 'Your small step was saved, but the timer start could not be confirmed. Check the app’s timer before trying again.');
+ $('outcome-copy').textContent = demo ? 'Demo ruling: your new step’s timer would now be running. No real tasks have been changed.' : 'Your small step’s timer is running. Stop it in Super Productivity whenever you’re ready; five minutes is a suggestion, not a limit.';
+ offer('finish'); poseCourt('verdict'); settleForFocus(); return true;
 }));
-// Refresh only display data. Neither hooks nor retries ever change a task.
+$('restart').addEventListener('click', () => run(async () => {
+ await freshCase();
+ const task = taskById(activeId);
+ if (!task || task.isDone) throw Error('This task is no longer open. Check it in Super Productivity.');
+ await startTimer(task, 'The timer start could not be confirmed. Check the app’s timer before trying again.');
+ $('outcome-copy').textContent = 'The timer is running. Stop it in Super Productivity whenever you’re ready.'; offer('finish'); return true;
+}));
+$('finish').addEventListener('click', () => run(async () => {
+ apply(await load()); renderDocket();
+ const task = taskById(activeId);
+ if (!task || !taskById(selectedId)) throw Error('This task is no longer in your list, so the court can’t mark it done.');
+ if (!task.isDone) await markDone(task);
+ return adjourn(task);
+}));
+
+// ---------- Keeping up with the app. Neither hooks nor retries ever change a task.
 function scheduleSync(delay = 120) {
  clearTimeout(syncTimer); syncTimer = setTimeout(syncDocket, delay);
 }
@@ -1059,8 +1175,9 @@ function hookSync() {
  if (hookTimer) return;
  hookTimer = setTimeout(() => { hookTimer = null; lastHookSync = performance.now(); scheduleSync(0); }, Math.max(120, lastHookSync + 2000 - performance.now()));
 }
-function taskSnapshot(list) {
- return JSON.stringify(list.map(task => [task.id, task.title, task.isDone, task.parentId, task.subTaskIds, task.timeEstimate]));
+/** Everything the court shows about tasks, to tell real news from a running timer's ticks. */
+function snapshot() {
+ return JSON.stringify([dismissed, tasks.map(task => [task.id, task.title, task.isDone, task.parentId, task.subTaskIds, facts(task)])]);
 }
 async function syncDocket() {
  if (document.hidden) return;
@@ -1070,26 +1187,28 @@ async function syncDocket() {
  const epoch = dataEpoch;
  let retry = false;
  try {
-  const [latest, saved] = await Promise.all([getTasks(), api.loadSyncedData()]);
+  const file = await load();
   if (busy || epoch !== dataEpoch) { syncPending = true; return; }
-  const nextDismissed = readSaved(saved);
-  const changed = taskSnapshot(tasks) !== taskSnapshot(latest) || JSON.stringify(dismissed) !== JSON.stringify(nextDismissed);
-  tasks = latest; dismissed = nextDismissed;
+  const before = snapshot();
+  apply(file);
+  const changed = snapshot() !== before;
   if (syncError && [$('notice').textContent, $('picker-status').textContent].includes(syncError)) notify('');
   syncError = '';
   if (changed) renderDocket();
   if (selectedId) {
    const task = taskById(selectedId), unavailable = !eligible(task) || dismissed.includes(selectedId);
-   const wasCaseFocused = $('case-controls').contains(document.activeElement) || document.activeElement === $('start-step');
-   $('case-controls').disabled = unavailable;
-   if (unavailable && wasCaseFocused) ($('outcome').hidden ? $('change-case') : $('another')).focus({ preventScroll:true });
-   if (createdStepId) $('start-step').disabled = unavailable || stepStarted || !taskById(createdStepId) || taskById(createdStepId).isDone;
-   if (changed && eligible(task)) { updateEvidence(task); $('folder-title').textContent = task.title; }
+   const active = taskById(activeId), hadFocus = [$('case-controls'), $('outcome')].some(part => part.contains(document.activeElement));
+   const over = task && active && [active, task].find(done => done.isDone);
+   if (over) { adjourn(over); if (hadFocus) focusHeading('outcome-title', 'hearing-stage'); return; }
+   $('case-controls').disabled = $('go-on').disabled = unavailable;
+   $('start-step').disabled = $('restart').disabled = unavailable || !active; $('finish').disabled = !task || !active;
+   if (hadFocus && [document.body, null].includes(document.activeElement) || document.activeElement?.matches?.(':disabled')) ($('outcome').hidden ? $('change-case') : $('another')).focus({ preventScroll:true });
+   if (changed && task) updateEvidence(task);
    const message = 'This case is no longer open. Your draft is kept; choose another case from the docket.';
    if (unavailable && $('outcome').hidden) notify(message);
    else if ([$('notice').textContent, $('picker-status').textContent].includes(message)) notify('');
   } else if (changed) {
-   const empty = !topLevelTasks().some(task => !dismissed.includes(task.id));
+   const empty = !cases.some(task => !dismissed.includes(task.id));
    if (($('judge').dataset.pose === 'sleep') !== empty) showWelcome();
   }
  } catch (error) {
@@ -1102,11 +1221,12 @@ async function syncDocket() {
  }
 }
 window.addEventListener('focus', () => scheduleSync(0));
+$('demo').hidden = !demo;
 if (!demo) {
  let polling;
  const fallback = () => { polling ||= setInterval(() => scheduleSync(), 5000); };
  if (api?.registerHook) {
-  for (const hook of ['dataChanged','persistedDataChanged']) {
+  for (const hook of ['dataChanged','persistedDataChanged','dayChange']) {
    Promise.resolve().then(() => api.registerHook(hook, hookSync)).catch(fallback);
   }
  } else fallback();

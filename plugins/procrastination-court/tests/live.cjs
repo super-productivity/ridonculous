@@ -1,154 +1,103 @@
-// Isolated real-app verdict checks. Usage: node tests/live.cjs /path/to/super-productivity
-const { chromium } = require('playwright');
+// Tries three cases in the real app. Usage: node tests/live.cjs /path/to/super-productivity
 const assert = require('node:assert/strict');
-const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
-const http = require('node:http');
-const { packPlugin } = require('../../../tools/pack.cjs');
+const { startApp } = require('../../../tools/host.cjs');
 
 (async () => {
   if (!process.argv[2]) throw Error('Pass the path to a built Super Productivity checkout.');
-  const appDir = path.resolve(process.argv[2]);
-  let buildDir;
-  for (const candidate of ['.tmp/angular-dist/browser', 'dist/browser']) {
-    const dir = path.join(appDir, candidate);
-    if (await fs.stat(path.join(dir, 'index.html')).catch(() => null)) { buildDir = await fs.realpath(dir); break; }
-  }
-  if (!buildDir) throw Error('No built frontend found in ' + appDir);
-  const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'procrastination-court-live-'));
-  const mime = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.png': 'image/png' };
-  const server = http.createServer(async (req, res) => {
-    try {
-      const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-      const file = await fs.realpath(path.join(buildDir, pathname === '/' ? 'index.html' : pathname));
-      if (!file.startsWith(buildDir + path.sep)) { res.writeHead(403).end(); return; }
-      res.writeHead(200, { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream' });
-      res.end(await fs.readFile(file));
-    } catch { res.writeHead(404).end(); }
-  });
-  let browser;
+  const app = await startApp(process.argv[2]), { page } = app;
+  const shot = name => page.screenshot({ path: path.join(os.tmpdir(), `procrastination-court-live-${name}.png`) });
   try {
-    await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
-    const base = `http://127.0.0.1:${server.address().port}`;
-    browser = await chromium.launch({ headless: true });
-    const context = await browser.newContext({ viewport: { width: 1440, height: 1100 }, locale: 'en-US', serviceWorkers: 'block', colorScheme: 'light', reducedMotion: 'reduce' });
-    context.setDefaultTimeout(30000);
-    await context.addInitScript(() => {
-      try {
-        for (const key of ['SUP_ONBOARDING_PRESET_DONE', 'SUP_ONBOARDING_HINTS_DONE', 'SUP_IS_SHOW_TOUR', 'SUP_EXAMPLE_TASKS_CREATED']) localStorage.setItem(key, 'true');
-      } catch { /* An iframe can temporarily have an opaque origin. */ }
+    const { id } = await app.install(path.resolve(__dirname, '..'));
+    let court = await app.openView(id);
+    const ids = await court.evaluate(async () => {
+      const add = task => PluginAPI.addTask({ isIgnoreShortSyntax: true, ...task }), { todayStr } = await PluginAPI.getDayContext();
+      const tax = await add({ title: 'Finally sort out my tax return', notes: 'Keep my original notes', timeEstimate: 7200000 });
+      await PluginAPI.updateTask(tax, { dueDay: '2024-01-31', timeSpentOnDay: { [todayStr]: 2700000 }, timeSpent: 2700000 });
+      const letter = await add({ title: 'Launch the newsletter' });
+      const steps = []; for (const title of ['Draft the first issue', 'Hit send']) steps.push(await add({ title, parentId: letter }));
+      return { tax, letter, steps, call: await add({ title: 'Make that dentist appointment', timeEstimate: 600000 }) };
     });
-    const page = await context.newPage();
-    const archive = path.join(temp, 'court.zip');
-    packPlugin(path.resolve(__dirname, '..'), archive);
-    await page.goto(`${base}/#/config`);
-    await page.locator('mat-tab-header .mat-mdc-tab:has(mat-icon:has-text("extension"))').click();
-    await page.locator('plugin-management input[type=file]').setInputFiles(archive);
-    await page.locator('dialog-confirm [e2e="confirmBtn"]').click();
-    const card = page.locator('plugin-management mat-card').filter({ has: page.locator('mat-card-title', { hasText: 'Cat Court' }) });
-    await card.waitFor();
-    if (await card.getByRole('switch').getAttribute('aria-checked') !== 'true') await card.getByRole('switch').click();
-    const open = async () => {
-      await page.goto(`${base}/#/plugins/ridonculous-procrastination-court/index`);
-      const iframe = page.locator('plugin-index iframe');
-      await iframe.waitFor();
-      const frame = await (await iframe.elementHandle()).contentFrame();
-      await frame.locator('#workspace:not([disabled])').waitFor();
-      return frame;
+    const task = async taskId => (await court.evaluate(() => PluginAPI.getTasks())).find(item => item.id === taskId);
+    const text = (selector, hasText) => court.locator(selector, { hasText }).waitFor();
+    const running = page.locator('main-header .current-task-title');
+    const plead = async (taskId, defense) => {
+      await court.locator(await court.locator('#outcome').isVisible() ? '#another' : await court.locator('#hearing').isVisible() ? '#change-case' : '#call-case').click();
+      await court.locator(`[data-task-id="${taskId}"]`).click();
+      await court.locator(`[data-plea="${defense}"]`).click();
+      await court.locator('#hear-verdict').click();
     };
-    let frame = await open();
-    const ids = await frame.evaluate(async () => {
-      const a = await PluginAPI.addTask({ title: 'Finally sort out my tax return', notes: 'Keep my original notes', timeEstimate: 7200000, isIgnoreShortSyntax: true });
-      const b = await PluginAPI.addTask({ title: 'Make that dentist appointment', timeEstimate: 600000, isIgnoreShortSyntax: true });
-      return { a, b };
-    });
-    await frame.locator(`[data-task-id="${ids.a}"]`).waitFor({ state: 'attached' });
-    await frame.locator(`[data-task-id="${ids.b}"]`).waitFor({ state: 'attached' });
-    const rule = async (id, plea) => {
-      await frame.locator(await frame.locator('#outcome').isVisible() ? '#another' : await frame.locator('#hearing').isVisible() ? '#change-case' : '#call-case').click();
-      await frame.locator(`[data-task-id="${id}"]`).click();
-      await frame.locator(`[data-plea="${plea}"]`).click();
-      await frame.locator('#hear-verdict').click();
-    };
-    await frame.locator('#sound').click();
-    assert.equal(await frame.evaluate(() => audioContext.state), 'running');
-    await rule(ids.a, 'big');
-    await frame.waitForFunction(() => document.querySelector('#judge').dataset.chat === 'speaking');
-    await frame.locator('#sound').click();
-    assert.equal(await frame.locator('[data-chat]').count(), 0);
-    await page.screenshot({ path: path.join(os.tmpdir(), 'procrastination-court-live-ruling.png') });
-    await frame.locator('[data-verdict="shrink"]').click();
+    const leave = async () => { await page.goto(`${app.base}/#/tag/TODAY/tasks`); await page.locator('plugin-index').waitFor({ state: 'detached' }); };
+
+    // The case: new tasks arrive by themselves, the longest avoided one first, with the numbers the app knows.
+    await court.locator(`[data-task-id="${ids.call}"]`).waitFor({ state: 'attached' });
+    assert.equal(await court.locator('.case-item').first().getAttribute('data-task-id'), ids.tax);
+    await court.locator('#sound').click();
+    assert.equal(await court.evaluate(() => audioContext.state), 'running');
+    await plead(ids.tax, 'big');
+    assert.match(await court.locator('#evidence').textContent(), /^Missed its court date \d years? ago · 2h estimated · 45m served$/);
+    await court.waitForFunction(() => document.querySelector('#judge').dataset.chat === 'speaking');
+    await court.locator('#sound').click();
+
+    // One small step, with its literal title. What the court says about times is what the app does.
+    await court.locator('[data-verdict="shrink"]').click();
+    await text('#shrink-effect', 'its 2h estimate is replaced by these 5 minutes, and the 45m tracked so far move to this step, with the 5 minutes on top');
     const literal = 'Open the folder #tax @tomorrow 2h';
-    await frame.locator('#small-step').fill(literal);
-    // Exercise the host's live theme injection while a draft and modal are open.
-    await frame.locator('#change-case').click();
-    assert.equal(await frame.locator('#sp-ui-kit').count(), 1);
+    await court.locator('#small-step').fill(literal);
+    // The host's theme changes while a draft and the picker are open.
+    await court.locator('#change-case').click();
+    assert.equal(await court.locator('#sp-ui-kit').count(), 1);
     for (const mode of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: mode });
-      await frame.waitForFunction(mode => getComputedStyle(document.documentElement).getPropertyValue('--is-dark-theme').trim() === (mode === 'dark' ? '1' : '0'), mode);
-      const colors = await frame.evaluate(() => {
-        const resolve = name => {
-          const probe = document.createElement('span'); probe.style.color = `var(${name})`;
-          document.body.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color;
-        };
-        return {
-          standalone: document.documentElement.classList.contains('standalone'),
-          body: getComputedStyle(document.body).backgroundColor, expectedBody: resolve('--bg'),
-          text: getComputedStyle(document.body).color, expectedText: resolve('--text-color'),
-          picker: getComputedStyle(document.querySelector('#picker')).backgroundColor, expectedPicker: resolve('--card-bg'),
-          primary: getComputedStyle(document.querySelector('#call-case')).backgroundColor, expectedPrimary: resolve('--c-primary'),
-          field: getComputedStyle(document.querySelector('#search')).backgroundColor, expectedField: resolve('--input-bg-hover'),
-        };
+      await court.waitForFunction(mode => getComputedStyle(document.documentElement).getPropertyValue('--is-dark-theme').trim() === (mode === 'dark' ? '1' : '0'), mode);
+      const colors = await court.evaluate(() => {
+        const resolve = name => { const probe = document.createElement('span'); probe.style.color = `var(${name})`; document.body.append(probe); const { color } = getComputedStyle(probe); probe.remove(); return color; };
+        const background = selector => getComputedStyle(document.querySelector(selector)).backgroundColor;
+        return { page: [background('body'), resolve('--bg')], text: [getComputedStyle(document.body).color, resolve('--text-color')], picker: [background('#picker'), resolve('--card-bg')], primary: [background('#call-case'), resolve('--c-primary')] };
       });
-      assert.equal(colors.standalone, false, 'The real host uses the UI kit, not preview styles');
-      for (const key of ['body', 'text', 'picker', 'primary', 'field']) {
-        assert.equal(colors[key], colors['expected' + key[0].toUpperCase() + key.slice(1)], `${mode}: ${key} follows the host token`);
-      }
-      await page.screenshot({ path: path.join(os.tmpdir(), `procrastination-court-live-${mode}-picker.png`) });
+      for (const [part, [actual, expected]] of Object.entries(colors)) assert.equal(actual, expected, `${mode}: ${part} follows the host's theme`);
+      await shot(`${mode}-picker`);
     }
-    await frame.locator('#close-picker').click();
-    assert.equal(await frame.locator('#small-step').inputValue(), literal, 'Live theme changes preserve the draft');
-    await page.screenshot({ path: path.join(os.tmpdir(), 'procrastination-court-live-dark.png') });
-    await frame.locator('#shrink-form button[type="submit"]').click();
-    await frame.locator('#outcome').waitFor();
-    const taskData = await frame.evaluate(() => PluginAPI.getTasks());
-    const parent = taskData.find(task => task.id === ids.a);
-    const child = taskData.find(task => task.parentId === ids.a);
-    assert.equal(parent.title, 'Finally sort out my tax return');
-    assert.equal(parent.notes, 'Keep my original notes');
-    assert.equal(parent.isDone, false);
-    assert.equal(child.title, literal);
-    assert.equal(child.timeEstimate, 300000);
-    assert.ok(parent.subTaskIds.includes(child.id));
-    await frame.locator('#start-step').click();
-    await frame.waitForFunction(async id => (await PluginAPI.getTasks()).find(task => task.id === id)?.timeSpent > 0, child.id);
-    // Start another task, proving that the ordinary verdict also starts the actual host timer.
-    await rule(ids.b, 'boring');
-    await frame.locator('[data-verdict="start"]').click();
-    await frame.locator('#outcome').waitFor();
-    await frame.waitForFunction(async id => (await PluginAPI.getTasks()).find(task => task.id === id)?.timeSpent > 0, ids.b);
-    await rule(ids.a, 'irrelevant');
-    await frame.locator('[data-verdict="dismiss"]').click();
-    await frame.locator('#outcome').waitFor();
-    assert.ok(await frame.evaluate(async id => (await PluginAPI.getTasks()).some(task => task.id === id && !task.isDone), ids.a));
-    // Reopen the host page, not just the view: the dismissal must survive persistence.
-    await page.reload(); frame = await open();
-    assert.equal(await frame.locator('#return-greeting').isVisible(), true, 'The host keeps the tab-local return greeting');
-    assert.equal(await frame.locator(`[data-task-id="${ids.a}"]`).count(), 0);
-    await frame.locator('#call-case').click();
-    await frame.locator('#dismissed-filter').click();
-    await frame.locator(`[data-task-id="${ids.a}"]`).click();
-    await page.screenshot({ path: path.join(os.tmpdir(), 'procrastination-court-live-intro.png') });
-    await frame.locator('#hearing').waitFor();
-    const saved = await frame.evaluate(() => PluginAPI.loadSyncedData());
-    assert.deepEqual(JSON.parse(saved).dismissed, []);
-    await page.screenshot({ path: path.join(os.tmpdir(), 'procrastination-court-live-hearing.png') });
-    console.log('PASS: real host UI kit and live light/dark themes, ZIP install, literal subtask creation, original data preserved, both timer actions, persisted dismissal, and reopening.');
-  } finally {
-    await browser?.close();
-    server.closeAllConnections();
-    await new Promise(resolve => server.close(resolve));
-    await fs.rm(temp, { recursive: true, force: true });
-  }
+    await court.locator('#close-picker').click();
+    assert.equal(await court.locator('#small-step').inputValue(), literal, 'Theme changes preserve the draft');
+    await court.locator('#shrink-form button[type="submit"]').click();
+    await text('#stamp', 'Sentence reduced');
+    const parent = await task(ids.tax), step = await task(parent.subTaskIds[0]);
+    assert.deepEqual([parent.title, parent.notes, parent.isDone, parent.timeEstimate], ['Finally sort out my tax return', 'Keep my original notes', false, 300000]);
+    assert.deepEqual([step.title, step.parentId, step.timeEstimate, step.timeSpent], [literal, ids.tax, 3000000, 2700000]);
+    await court.locator('#start-step').click();
+    await running.getByText(literal).waitFor(); await page.waitForTimeout(1500);
+    assert.equal(await page.getByText('Time estimate exceeded').count(), 0);
+
+    // Leave the court and come back: it is still rooting for that step. Finished in the app, it counts here, too.
+    await leave(); court = await app.openView(id);
+    await court.locator('#hearing.cozy').waitFor(); await text('#step-title', literal);
+    await shot('resumed');
+    await court.evaluate(step => PluginAPI.updateTask(step, { isDone: true }), step.id);
+    await text('#stamp', 'Step served');
+    await court.locator('#go-on').click(); await text('#start-title', 'Close the case');
+    await court.locator('[data-verdict="start"]').click(); await text('#outcome-title', 'It’s done. Actually done.');
+    assert.equal((await task(ids.tax)).isDone, true);
+    await page.emulateMedia({ colorScheme: 'light' }); await shot('closed');
+
+    // A parent starts its next step; "I did it!" finishes just that step and stops its timer.
+    await plead(ids.letter, 'boring'); await court.locator('[data-verdict="start"]').click();
+    await running.getByText('Draft the first issue').waitFor();
+    await court.locator('#finish').click(); await text('#outcome-title', 'One step down.');
+    assert.deepEqual([(await task(ids.steps[0])).isDone, (await task(ids.steps[1])).isDone, (await task(ids.letter)).isDone], [true, false, false]);
+
+    // Dismissing leaves the task alone and survives a reload.
+    await plead(ids.call, 'irrelevant'); await court.locator('[data-verdict="dismiss"]').click(); await text('#stamp', 'Case dismissed');
+    const { isDone, title, timeEstimate } = await task(ids.call); assert.deepEqual([isDone, title, timeEstimate], [false, 'Make that dentist appointment', 600000]);
+    await page.waitForTimeout(1200); // the app stores a second save within a second a little later
+    await page.setViewportSize({ width: 390, height: 844 }); await page.reload(); court = await app.openView(id);
+    await text('#cat-caption', 'Welcome back'); await shot('phone');
+    assert.equal(await court.locator(`[data-task-id="${ids.call}"]`).count(), 0);
+    await court.locator('#call-case').click(); await court.locator('#dismissed-filter').click(); await court.locator(`[data-task-id="${ids.call}"]`).click();
+    await text('#case-title', 'Make that dentist appointment');
+    assert.deepEqual(JSON.parse(await court.evaluate(() => PluginAPI.loadSyncedData())), { version: 1, dismissed: [] });
+    assert.deepEqual(app.errors, []);
+    console.log(`PASS: real app install, docket order and dates, a small step and what it does to the times, the app's timer, coming back to a started case, finishing steps and the whole task, dismissal across a reload, and light/dark/phone. Screenshots: ${path.join(os.tmpdir(), 'procrastination-court-live-*.png')}`);
+  } finally { await app.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
