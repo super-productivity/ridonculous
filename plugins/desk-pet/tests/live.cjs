@@ -1,58 +1,14 @@
 // Installs Desk Pet into a built Super Productivity web app and feeds Mochi with a real task completion.
-const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
-const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
-const http = require('node:http');
-const { packPlugin } = require('../../../tools/pack.cjs');
+const { startApp } = require('../../../tools/host.cjs');
 
 (async () => {
   if (!process.argv[2]) throw Error('Pass the path to a built Super Productivity checkout.');
-  const appDir = path.resolve(process.argv[2]);
-  let buildDir;
-  for (const candidate of ['.tmp/angular-dist/browser', 'dist/browser']) {
-    const dir = path.join(appDir, candidate);
-    if (await fs.stat(path.join(dir, 'index.html')).catch(() => null)) { buildDir = await fs.realpath(dir); break; }
-  }
-  if (!buildDir) throw Error('No built frontend found in ' + appDir);
-  const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'desk-pet-live-'));
-  const mime = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.png': 'image/png' };
-  const server = http.createServer(async (req, res) => {
-    try {
-      const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-      const file = await fs.realpath(path.join(buildDir, pathname === '/' ? 'index.html' : pathname));
-      if (!file.startsWith(buildDir + path.sep)) { res.writeHead(403).end(); return; }
-      res.writeHead(200, { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream' });
-      res.end(await fs.readFile(file));
-    } catch { res.writeHead(404).end(); }
-  });
-  let browser;
+  const app = await startApp(process.argv[2], { colorScheme: 'light', reducedMotion: 'reduce', viewport: { width: 1440, height: 1100 } }), { page, base } = app;
   try {
-    await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
-    const base = `http://127.0.0.1:${server.address().port}`;
-    browser = await chromium.launch({ headless: true });
-    const context = await browser.newContext({ viewport: { width: 1440, height: 1100 }, locale: 'en-US', serviceWorkers: 'block', colorScheme: 'light', reducedMotion: 'reduce' });
-    context.setDefaultTimeout(10000);
-    await context.addInitScript(() => {
-      try {
-        for (const key of ['SUP_ONBOARDING_PRESET_DONE', 'SUP_ONBOARDING_HINTS_DONE', 'SUP_IS_SHOW_TOUR', 'SUP_EXAMPLE_TASKS_CREATED']) localStorage.setItem(key, 'true');
-      } catch { /* An iframe can temporarily have an opaque origin. */ }
-    });
-    const page = await context.newPage();
-    const archive = path.join(temp, 'desk-pet.zip');
-    packPlugin(path.resolve(__dirname, '..'), archive);
-    const openPluginSettings = async () => {
-      await page.goto(`${base}/#/config`);
-      await page.locator('mat-tab-header .mat-mdc-tab:has(mat-icon:has-text("extension"))').click();
-      await page.locator('plugin-management').getByRole('tab', { name: 'Community' }).click();
-    };
-    await openPluginSettings();
-    await page.locator('plugin-management input[type=file][accept=".zip"]').setInputFiles(archive);
-    await page.locator('dialog-confirm [e2e="confirmBtn"]').click();
-    const row = page.locator('plugin-management .plugin-row[data-plugin-id="ridonculous-desk-pet"]');
-    await row.waitFor();
-    if (await row.getByRole('switch').getAttribute('aria-checked') !== 'true') await row.getByRole('switch').click();
+    const { id } = await app.install(path.resolve(__dirname, '..')), row = app.pluginRow(id);
     // Mochi lives in the host page itself, on every route.
     const mochi = page.locator('ridonculous-desk-pet');
     const mood = mochi.locator('#mood');
@@ -61,14 +17,7 @@ const { packPlugin } = require('../../../tools/pack.cjs');
     assert.match(await mochi.locator('#stats').textContent(), /Never fed yet/);
 
     // Feed Mochi through the normal app UI; the plugin itself never writes.
-    const input = page.locator('add-task-bar.global .main-input');
-    for (const title of ['Water the plants', 'Reply to Sam']) {
-      if (!await input.isVisible()) await page.locator('.tour-addBtn').click();
-      await input.fill(title);
-      await page.locator('.e2e-add-task-submit').click();
-      await page.locator('task', { hasText: title }).waitFor();
-    }
-    await page.keyboard.press('Escape');
+    await app.addTasks(['Water the plants', 'Reply to Sam']);
     const task = page.locator('task', { hasText: 'Water the plants' });
     await task.hover();
     await task.locator('done-toggle').click();
@@ -78,7 +27,7 @@ const { packPlugin } = require('../../../tools/pack.cjs');
     await page.screenshot({ path: path.join(os.tmpdir(), 'desk-pet-live-fed.png') });
 
     // Still there on another page. The plugin's own settings button opens Mochi's rules; one snack is now enough.
-    await openPluginSettings();
+    await app.openPluginSettings();
     await mood.filter({ hasText: 'Mochi is content' }).waitFor();
     await row.locator('button:has(mat-icon:text("settings"))').click();
     const dialog = page.locator('mat-dialog-container');
@@ -114,14 +63,9 @@ const { packPlugin } = require('../../../tools/pack.cjs');
     assert.equal(await mochi.isVisible(), false);
     await page.locator('plugin-header-btns button', { hasText: 'pets' }).first().click();
     await mochi.waitFor();
-    await openPluginSettings();
+    await app.openPluginSettings();
     await row.getByRole('switch').click();
     await mochi.waitFor({ state: 'detached' });
     console.log(`PASS: real app install, overlay on every page, hungry start, feeding from a real completion, settings dialog, light/dark, dragging remembered across reload, hide button, removal on disable. Screenshots in ${os.tmpdir()}`);
-  } finally {
-    await browser?.close();
-    server.closeAllConnections();
-    server.close();
-    await fs.rm(temp, { recursive: true, force: true });
-  }
+  } finally { await app.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
