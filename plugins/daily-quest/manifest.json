@@ -1,24 +1,28 @@
 {
   "id": "ridonculous-daily-quest",
   "name": "Daily Quest",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A little courage for today: one challenge, one small win, a buff, and a break.",
+  "author": "Super Productivity",
   "manifestVersion": 1,
-  "minSupVersion": "19.2.0",
+  "minSupVersion": "20.0.0",
   "iFrame": true,
   "uiKit": true,
   "icon": "icon.svg",
   "hooks": [
-    "taskComplete",
-    "taskUpdate",
-    "taskDelete",
-    "currentTaskChange"
+    "currentTaskChange",
+    "dataChanged",
+    "dayChange",
+    "persistedDataChanged"
   ],
   "permissions": [
     "getTasks",
+    "getDayContext",
     "updateTask",
-    "dispatchAction",
+    "startTracking",
+    "stopTracking",
     "persistDataSynced",
     "loadSyncedData"
-  ]
+  ],
+  "dataSharing": []
 }

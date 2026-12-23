@@ -3,22 +3,43 @@
 // It lives in a shadow root (no style leaks either way) and is removed again on unload.
 
 const DAY_MS = 86400000;
-const SULK_DAYS = 3;
+const SULK_DAYS = 4; // Friday to Monday is three days: a weekend off is not neglect
 const GRUMPY_OVERDUE = 3;
 const RETRY_MS = 5000;
 const OVERDUE_CHECK_MS = 60000;
 const BUBBLE_MS = 4000;
+const ARCHIVE_KEEP = 200; // per priority: only the newest finished tasks matter, so don't rescan years of archive every second
 const HIDDEN_KEY = 'ridonculous-desk-pet-hidden';
 const POSITION_KEY = 'ridonculous-desk-pet-position';
+const HOME = { right: 24, bottom: 20 }; // where Mochi lives until someone moves them
 const DRAG_START_PX = 4; // smaller wiggles are still a click (a pet)
 const DRAG_CLICK_MS = 300;
+const KEY_STEP_PX = 24;
 const MOODS = {
   sulking: { title: 'Mochi is sulking', line: s => `Nothing finished in ${s.daysSinceFed} days. Mochi has melted into a sad puddle.` },
-  grumpy: { title: 'Mochi is grumpy', line: s => `${s.overdue} overdue tasks are glaring at Mochi from the list.` },
+  grumpy: { title: 'Mochi is grumpy', line: s => `${s.overdue} overdue tasks are glaring at Mochi. ${plural(s.goal - s.fedToday, 'more snack')} would make up for it.` },
   hungry: { title: 'Mochi is hungry', line: () => 'Finish a task to feed Mochi their first snack of the day.' },
-  content: { title: 'Mochi is content', line: () => 'A snack or two. Mochi is squishing happily.' },
-  overjoyed: { title: 'Mochi is overjoyed', line: s => `${s.fedToday} snacks today! Mochi can't stop bouncing.` },
+  content: { title: 'Mochi is content', line: s => `Mochi is squishing happily. ${plural(s.goal - s.fedToday, 'more snack')} for a happy dance!` },
+  overjoyed: { title: 'Mochi is overjoyed', line: s => `${plural(s.fedToday, 'snack')} today! Mochi can't stop bouncing.` },
 };
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+// Settings are synced, so Mochi has the same mood on every device.
+const PRIORITIES = [['none', 'No priority'], ['low', 'Low (p3)'], ['medium', 'Medium (p2)'], ['high', 'High (p1)']];
+const PRIORITY_KEYS = { 1: 'low', 2: 'medium', 3: 'high', low: 'low', medium: 'medium', high: 'high' }; // the app has stored both forms
+const MAX_SNACKS = 99;
+const wholeNumber = (value, min, fallback) => (Number.isInteger(value) && value >= min && value <= MAX_SNACKS ? value : fallback);
+/** Turns saved data into complete settings; anything missing or broken falls back to the default. */
+function readSettings(raw) {
+  let saved = null;
+  try { saved = JSON.parse(raw || 'null'); } catch (error) { console.warn('Desk Pet: ignoring broken settings', error); }
+  return {
+    goal: wholeNumber(saved?.goal, 1, 3), // snacks for a happy day
+    snacks: Object.fromEntries(PRIORITIES.map(([key]) => [key, wholeNumber(saved?.snacks?.[key], 0, 1)])),
+    overdue: saved?.overdue !== false,
+    habits: Array.isArray(saved?.habits) ? saved.habits.filter(id => typeof id === 'string') : [],
+  };
+}
 
 /** Logical day (YYYY-MM-DD) of a timestamp, honouring the user's start-of-next-day offset. */
 function dayOf(ts, offsetMs) {
@@ -26,29 +47,32 @@ function dayOf(ts, offsetMs) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** Derives Mochi's state from task data alone, so nothing is written and sync can't conflict. */
-function petState({ tasks, archived = [], todayStr, now, offsetMs }) {
-  // "Won't do" also sets isDone; SP's own taskComplete hook skips those, so they aren't snacks either.
-  const doneTimes = [...tasks, ...archived].filter(t => t.isDone && t.doneOn && t.wontDoOn !== t.doneOn).map(t => t.doneOn);
-  const fedToday = doneTimes.filter(ts => dayOf(ts, offsetMs) === todayStr).length;
+const priorityOf = task => PRIORITY_KEYS[task.priority] ?? 'none';
+/** What a task feeds Mochi. "Won't do" also sets isDone; SP's own taskComplete hook skips those, so they aren't snacks either. */
+const snacksIn = (task, settings) => (task.isDone && task.doneOn && task.wontDoOn !== task.doneOn ? settings.snacks[priorityOf(task)] : 0);
+
+/** Derives Mochi's state from the app's data alone, so there is no pet to save and sync can't conflict. */
+function petState({ tasks, archived, habits, settings, todayStr, now, offsetMs }) {
+  const meals = [...tasks, ...archived].filter(t => snacksIn(t, settings) > 0).map(t => ({ day: dayOf(t.doneOn, offsetMs), snacks: snacksIn(t, settings) }));
+  // A habit feeds Mochi once on every day it was done, as much as a task without a priority.
+  for (const { countOnDay } of habits) for (const day in countOnDay) if (countOnDay[day] > 0 && settings.snacks.none > 0) meals.push({ day, snacks: settings.snacks.none });
+  const fedToday = meals.reduce((sum, meal) => sum + (meal.day === todayStr ? meal.snacks : 0), 0);
+  const lastFed = meals.reduce((latest, meal) => (meal.day > latest ? meal.day : latest), '');
+  const daysSinceFed = lastFed ? Math.max(0, Math.round((Date.parse(todayStr) - Date.parse(lastFed)) / DAY_MS)) : null; // never negative, despite clock skew between devices
   // Only active tasks: an unfinished subtask archived with its parent is not waiting on anyone.
-  const overdue = tasks.filter(t => !t.isDone && (t.dueWithTime ? t.dueWithTime < now : t.dueDay && t.dueDay < todayStr)).length;
-  const lastFed = doneTimes.length ? doneTimes.reduce((a, b) => Math.max(a, b)) : null; // spread overflows on huge archives
-  const daysSinceFed = lastFed === null ? null
-    : Math.max(0, Math.round((Date.parse(todayStr) - Date.parse(dayOf(lastFed, offsetMs))) / DAY_MS)); // clock skew between devices
-  // A brand-new user with no history is hungry, not neglected.
-  const mood = daysSinceFed >= SULK_DAYS ? 'sulking' : overdue >= GRUMPY_OVERDUE ? 'grumpy'
-    : fedToday === 0 ? 'hungry' : fedToday < 3 ? 'content' : 'overjoyed';
-  return { mood, fedToday, overdue, daysSinceFed };
+  const overdue = settings.overdue ? tasks.filter(t => !t.isDone && (t.dueWithTime ? t.dueWithTime < now : t.dueDay && t.dueDay < todayStr)).length : null;
+  // A full belly beats an overdue pile, so every day can end well. A brand-new user with no history is hungry, not neglected.
+  const mood = daysSinceFed >= SULK_DAYS ? 'sulking' : fedToday >= settings.goal ? 'overjoyed' : overdue >= GRUMPY_OVERDUE ? 'grumpy' : fedToday === 0 ? 'hungry' : 'content';
+  return { mood, fedToday, goal: settings.goal, overdue, daysSinceFed };
 }
 
 // Mochi is a rice cake: a cream body with a dark outline reads on light and dark pages alike.
-// The dusted band at the bottom takes the theme's main colour; the speech bubble and focus ring use the host theme variables.
+// The dusted band at the bottom takes the theme's main colour; the speech bubble and focus ring use the host theme variables. Some themes (Liquid Glass) make the bubble see-through, so it blurs what is behind it.
 const STYLE = `
-  :host { all: initial; pointer-events: none; position: fixed; right: 24px; bottom: 20px; z-index: 999; font-family: var(--font-primary-stack, system-ui, sans-serif); color: var(--text-color, #263238); }
+  :host { all: initial; pointer-events: none; position: fixed; z-index: 999; font-family: var(--font-primary-stack, system-ui, sans-serif); color: var(--text-color, #263238); }
   :host([hidden]) { display: none; }
   .wrap { position: relative; } /* :host ignores the pointer; only Mochi catches clicks */
-  .bubble { position: absolute; right: 0; bottom: calc(100% + 10px); width: max-content; max-width: 220px; padding: 10px 14px 11px; border-radius: 14px; background: var(--bg-lighter, #fff); box-shadow: var(--whiteframe-shadow-4dp, 0 4px 14px #0002); font-size: 13px; line-height: 1.4; opacity: 0; transform: translateY(8px) scale(.96); transform-origin: calc(100% - 44px) 100%; transition: opacity .18s, transform .18s; pointer-events: none; }
+  .bubble { position: absolute; right: 0; bottom: calc(100% + 10px); width: max-content; max-width: 220px; padding: 10px 14px 11px; border-radius: 14px; background: var(--bg-lighter, #fff); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: var(--whiteframe-shadow-4dp, 0 4px 14px #0002); font-size: 13px; line-height: 1.4; opacity: 0; transform: translateY(8px) scale(.96); transform-origin: calc(100% - 44px) 100%; transition: opacity .18s, transform .18s; pointer-events: none; }
   .bubble::after { content: ''; position: absolute; right: 38px; bottom: -6px; width: 12px; height: 12px; background: inherit; transform: rotate(45deg); border-radius: 0 0 3px 0; }
   .left .bubble { right: auto; left: 0; transform-origin: 44px 100%; }
   .below .bubble { bottom: auto; top: calc(100% + 10px); transform: translateY(-8px) scale(.96); transform-origin: calc(100% - 44px) 0; }
@@ -61,6 +85,8 @@ const STYLE = `
   .bubble strong.error { color: var(--color-danger, #c62828); }
   .stats { margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--separator-color, #0001); color: var(--text-color-muted, #607d8b); font-size: 12px; }
   .stats span { display: block; }
+  .meter { height: 6px; margin: 2px 0 6px; border-radius: 3px; background: color-mix(in srgb, var(--text-color, #263238) 14%, transparent); overflow: hidden; }
+  .meter i { display: block; height: 100%; border-radius: inherit; background: var(--c-primary, #f06292); transition: width .4s ease-out; }
   .stats:empty { display: none; }
   button { all: unset; display: block; pointer-events: auto; position: relative; cursor: grab; touch-action: none; width: 88px; height: 88px; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
   .dragging button { cursor: grabbing; }
@@ -94,7 +120,7 @@ const STYLE = `
   .squish .wobble { animation: squish .45s ease-out; }
   .float { position: absolute; left: 50%; top: -4px; pointer-events: none; font: 700 18px var(--font-primary-stack, system-ui, sans-serif); animation: float 1.2s ease-out forwards; }
   .heart { color: #e91e63; font-size: 22px; }
-  .plus { color: #2e7d32; left: -6px; top: 24px; }
+  .plus { color: var(--color-success, #4caf50); left: -6px; top: 24px; }
   @keyframes pop { from { transform: scale(0); } }
   @keyframes bob { 50% { transform: scale(1.04, .96); } }
   @keyframes bounce { 50% { transform: translateY(-18px) scale(.95, 1.06); } }
@@ -105,7 +131,7 @@ const STYLE = `
   @keyframes squish { 30% { transform: scale(1.2, .78); } 60% { transform: scale(.94, 1.06); } }
   @keyframes blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
   @keyframes float { from { transform: translate(-50%, 0); opacity: 1; } to { transform: translate(-50%, -56px); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .pop, .wobble, .blink, .hmph { animation: none !important; } .float { display: none; } button:hover .pop { transform: none; } .bubble { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .pop, .wobble, .blink, .hmph { animation: none !important; } .float { display: none; } button:hover .pop { transform: none; } .bubble, .meter i { transition: none; } }
 `;
 
 /** A rice-cake body standing on y=180, `halfWidth` wide each side and `height` tall: tall when happy, melted when sulking. */
@@ -140,25 +166,29 @@ function createOverlay() {
   root.innerHTML = `<style>${STYLE}</style>
     <div class="wrap">
       <div class="bubble" role="status"><strong id="mood">Mochi is waking up…</strong><span id="line"></span><div class="stats" id="stats"></div></div>
-      <button id="pet" class="pet hungry" aria-label="Pet Mochi">${MOCHI_SVG}</button>
+      <button id="pet" class="pet hungry" aria-label="Pet Mochi" aria-description="Arrow keys move Mochi. The context menu key opens their settings.">${MOCHI_SVG}</button>
     </div>`;
   document.body.append(host);
   const $ = id => root.getElementById(id);
   return { host, wrap: root.querySelector('.wrap'), pet: $('pet'), bubble: root.querySelector('.bubble'), mood: $('mood'), line: $('line'), stats: $('stats') };
 }
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-/** Two short lines for the bubble footer: today's counts, then when Mochi last ate. */
-function statsLines(s) {
-  const last = s.daysSinceFed === null ? 'Never fed yet'
-    : s.daysSinceFed === 0 ? 'Last snack today' : `Last snack ${plural(s.daysSinceFed, 'day')} ago`;
-  return [`${plural(s.fedToday, 'snack')} today · ${s.overdue} overdue`, last];
+/** The bubble footer: how full Mochi is today, then today's counts and when they last ate. */
+function statsParts(s) {
+  const line = text => Object.assign(document.createElement('span'), { textContent: text });
+  const meter = Object.assign(document.createElement('div'), { className: 'meter' });
+  meter.append(document.createElement('i'));
+  meter.firstChild.style.width = `${Math.min(100, (s.fedToday / s.goal) * 100)}%`;
+  const snacks = s.fedToday < s.goal ? `${s.fedToday} of ${plural(s.goal, 'snack')} today` : `${plural(s.fedToday, 'snack')} today`;
+  const last = s.daysSinceFed === null ? 'Never fed yet' : s.daysSinceFed === 0 ? 'Last snack today' : `Last snack ${plural(s.daysSinceFed, 'day')} ago`;
+  return [meter, line(s.overdue === null ? snacks : `${snacks} · ${s.overdue} overdue`), line(last)];
 }
 
 // The host can load plugin.js again (seen when installing right after startup) without calling onUnload,
 // so a new copy shuts down the previous one instead of stacking a second Mochi on the page.
 const INSTANCE_KEY = '__ridonculousDeskPet';
-window[INSTANCE_KEY]?.dispose();
+const previous = window[INSTANCE_KEY];
+previous?.dispose();
 const ui = createOverlay();
 let shown = null;
 let munchTimer = null;
@@ -172,6 +202,7 @@ function say() {
 }
 
 function render(state) {
+  keepOnScreen(); // the app's bottom bar can come back without a resize, e.g. after focus mode
   if (JSON.stringify(state) === JSON.stringify(shown)) return; // dataChanged fires every second while tracking
   const ate = shown && state.fedToday > shown.fedToday;
   const moodChanged = shown && state.mood !== shown.mood;
@@ -185,7 +216,7 @@ function render(state) {
   ui.mood.textContent = ate ? 'Nom nom!' : MOODS[state.mood].title;
   ui.mood.classList.remove('error');
   ui.line.textContent = MOODS[state.mood].line(state);
-  ui.stats.replaceChildren(...statsLines(state).map(text => Object.assign(document.createElement('span'), { textContent: text })));
+  ui.stats.replaceChildren(...statsParts(state));
   if (ate) floatUp('plus', `+${state.fedToday - fedBefore}`);
   if (ate || moodChanged) say();
 }
@@ -210,29 +241,36 @@ ui.pet.addEventListener('click', () => { if (dragged) dragged = false; else petM
 ui.pet.addEventListener('animationend', event => { if (event.animationName === 'squish') ui.pet.classList.remove('squish'); });
 
 // --- Dragging Mochi around the page ---
+/** Where the page ends for Mochi: the app's phone layout has a button bar along the bottom, and Mochi must not cover it. */
+const floor = () => document.querySelector('.mobile-bottom-nav')?.offsetTop ?? innerHeight; // offsetTop ignores the bar's slide-in animation
 /** Puts Mochi's top-left corner at (left, top), kept fully on screen, and turns the bubble towards the open side. */
 function placeAt(left, top) {
   const size = ui.pet.offsetWidth;
   const keep = (value, room) => Math.max(0, Math.min(value, room - size));
-  Object.assign(ui.host.style, { left: `${keep(left, innerWidth)}px`, top: `${keep(top, innerHeight)}px`, right: 'auto', bottom: 'auto' });
+  Object.assign(ui.host.style, { left: `${keep(left, innerWidth)}px`, top: `${keep(top, floor())}px`, right: 'auto', bottom: 'auto' });
   orientBubble();
 }
 /** Opens the bubble below or to the right of Mochi when there isn't room above or to the left. */
 function orientBubble() {
   const box = ui.pet.getBoundingClientRect();
-  ui.wrap.classList.toggle('below', box.top < 170);
+  ui.wrap.classList.toggle('below', box.top < 190);
   ui.wrap.classList.toggle('left', box.right < 240);
 }
-function savedPosition() {
+function savedSpot() {
   try {
     const saved = JSON.parse(localStorage.getItem(POSITION_KEY) || 'null');
-    return Number.isFinite(saved?.left) && Number.isFinite(saved?.top) ? saved : null;
+    const has = (a, b) => Number.isFinite(saved?.[a]) || Number.isFinite(saved?.[b]);
+    return has('left', 'right') && has('top', 'bottom') ? saved : null;
   } catch (error) { console.warn('Desk Pet: ignoring a broken saved position', error); return null; }
 }
-function savePosition() {
-  const { left, top } = ui.pet.getBoundingClientRect();
-  spot = { left, top };
-  try { localStorage.setItem(POSITION_KEY, JSON.stringify({ left, top })); } catch (error) { console.warn('Desk Pet: could not remember the position', error); }
+/** Remembers the distance to the nearer edges, so Mochi stays in their corner when the window changes size. */
+function saveSpot() {
+  const box = ui.pet.getBoundingClientRect();
+  spot = {
+    ...(box.left + box.right > innerWidth ? { right: innerWidth - box.right } : { left: box.left }),
+    ...(box.top + box.bottom > floor() ? { bottom: floor() - box.bottom } : { top: box.top }),
+  };
+  try { localStorage.setItem(POSITION_KEY, JSON.stringify(spot)); } catch (error) { console.warn('Desk Pet: could not remember the position', error); }
 }
 let spot = null; // last placed spot, kept in memory in case storage is unavailable
 let dragTimer = null;
@@ -254,7 +292,7 @@ ui.pet.addEventListener('pointermove', event => {
 });
 function endDrag(event) {
   if (grab?.moving) {
-    savePosition();
+    saveSpot();
     // Swallow the click a browser may fire right after this pointerup (a short touch drag can still count as a tap);
     // the flag expires quickly so a later keyboard pet isn't lost. Cancelled drags send no click at all.
     if (event?.type === 'pointerup') { dragged = true; clearTimeout(dragTimer); dragTimer = setTimeout(() => { dragged = false; }, DRAG_CLICK_MS); }
@@ -267,8 +305,29 @@ ui.pet.addEventListener('pointercancel', endDrag);
 ui.pet.addEventListener('lostpointercapture', endDrag);
 // A saved spot can fall off screen when the window shrinks; pull Mochi back in.
 // A hidden Mochi has no size to measure, so they are re-placed when shown again instead.
-const keepOnScreen = () => { if (ui.host.hidden || grab?.moving) return; const at = savedPosition() ?? spot; if (at) placeAt(at.left, at.top); else orientBubble(); };
-window.addEventListener('resize', keepOnScreen);
+function keepOnScreen() {
+  if (ui.host.hidden || grab?.moving) return;
+  const at = savedSpot() ?? spot ?? HOME;
+  const size = ui.pet.offsetWidth;
+  placeAt(at.left ?? innerWidth - at.right - size, at.top ?? floor() - at.bottom - size);
+}
+let resizeTimer = null;
+function onResize() {
+  keepOnScreen();
+  // The app shows or hides its bottom bar only after the resize event.
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(keepOnScreen, 250);
+}
+window.addEventListener('resize', onResize);
+// Keyboard users can move Mochi out of the way too. The app has its own arrow-key shortcuts, so these keys stop here.
+ui.pet.addEventListener('keydown', event => {
+  const [x, y] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key] ?? [];
+  if (x === undefined || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  event.preventDefault(); event.stopPropagation();
+  const box = ui.pet.getBoundingClientRect();
+  placeAt(box.left + x * KEY_STEP_PX, box.top + y * KEY_STEP_PX);
+  saveSpot();
+});
 
 function setHidden(hidden) {
   ui.host.hidden = hidden;
@@ -279,10 +338,64 @@ function wasHidden() {
   try { return localStorage.getItem(HIDDEN_KEY) === '1'; } catch (error) { console.warn('Desk Pet: could not read hide/show', error); return false; }
 }
 setHidden(wasHidden());
-// The stale copy's header button stays in the toolbar too, so every button toggles whichever Mochi is current.
-PluginAPI.registerHeaderButton({ label: 'Show or hide Mochi', icon: 'pets', onClick: () => window[INSTANCE_KEY]?.toggle() });
+// It toggles whichever Mochi is current. A previous copy that was never unloaded still has its button, and one is enough.
+if (!previous) PluginAPI.registerHeaderButton({ label: 'Show or hide Mochi', icon: 'pets', onClick: () => window[INSTANCE_KEY]?.toggle() });
+
+// --- Settings dialog: from the plugin's settings button in the app, or a right-click on Mochi ---
+const escapeHtml = text => String(text).replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
+const readHabits = async () => Object.values((await PluginAPI.getAppState()).simpleCounters);
+const field = id => document.getElementById(`desk-pet-${id}`);
+
+/** Switches to new settings. The same day can be worth more snacks now, so redraw without a munch. */
+function applySettings(next) {
+  if (JSON.stringify(next) === JSON.stringify(settings)) return;
+  settings = next;
+  shown = null;
+}
+
+async function openSettings() {
+  let habits;
+  try {
+    applySettings(readSettings(await PluginAPI.loadSyncedData()));
+    habits = (await readHabits()).filter(h => h.isEnabled || settings.habits.includes(h.id));
+  } catch (error) { PluginAPI.showSnack({ msg: `Couldn't open Mochi's settings: ${error?.message || error}`, type: 'ERROR' }); return; }
+  const number = (id, label, value, min) => `<label for="desk-pet-${id}" style="display: flex; flex-direction: column; gap: 4px;">${label}
+    <input type="number" id="desk-pet-${id}" value="${value}" min="${min}" max="${MAX_SNACKS}" step="1" style="width: 96px; box-sizing: border-box;"></label>`;
+  const check = (id, label, checked) => `<label for="desk-pet-${id}" style="display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer;">
+    <input type="checkbox" id="desk-pet-${id}"${checked ? ' checked' : ''}> ${label}</label>`;
+  const group = (title, hint, body) => `<fieldset style="border: 0; margin: 0 0 20px; padding: 0;"><legend style="padding: 0; font-weight: 600;">${title}</legend>
+    <p style="margin: 2px 0 8px; opacity: .75;">${hint}</p>${body}</fieldset>`;
+  await PluginAPI.openDialog({
+    title: 'Mochi’s settings',
+    htmlContent: group('A happy day', 'How many snacks make Mochi overjoyed. That works even with overdue tasks waiting.', number('goal', 'Snacks per day', settings.goal, 1))
+      + group('Snacks for a finished task', 'By priority. 0 means Mochi ignores those tasks.', `<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px;">${PRIORITIES.map(([key, label]) => number(`snacks-${key}`, label, settings.snacks[key], 0)).join('')}</div>`)
+      + group('Habits', habits.length ? 'Ticked habits feed Mochi once a day, like a task without a priority, as soon as they have any progress that day.' : 'You have no habits yet. Once you add some in Super Productivity, you can let them feed Mochi here.', habits.map((h, i) => check(`habit-${i}`, escapeHtml(h.title), settings.habits.includes(h.id))).join(''))
+      + group('Overdue tasks', `With ${GRUMPY_OVERDUE} or more overdue tasks, Mochi is grumpy until they have had enough snacks.`, check('overdue', 'Overdue tasks make Mochi grumpy', settings.overdue)),
+    buttons: [{ label: 'Cancel', onClick: () => {} }, { label: 'Save', color: 'primary', raised: true, onClick: () => saveSettings(habits) }],
+  });
+}
+
+async function saveSettings(habits) {
+  // An empty or invalid number keeps its old value; the dialog's Save button doesn't validate fields.
+  const number = (id, min, old) => { const text = field(id).value.trim(); return text && Number.isFinite(+text) ? Math.max(min, Math.min(MAX_SNACKS, Math.round(+text))) : old; };
+  const next = {
+    goal: number('goal', 1, settings.goal),
+    snacks: Object.fromEntries(PRIORITIES.map(([key]) => [key, number(`snacks-${key}`, 0, settings.snacks[key])])),
+    overdue: field('overdue').checked,
+    habits: habits.filter((h, i) => field(`habit-${i}`).checked).map(h => h.id),
+  };
+  try { await PluginAPI.persistDataSynced(JSON.stringify(next)); } catch (error) { PluginAPI.showSnack({ msg: `Couldn't save Mochi's settings: ${error?.message || error}`, type: 'ERROR' }); return; }
+  applySettings(next);
+  await queueRefresh();
+  say();
+}
+PluginAPI.registerConfigHandler?.(openSettings);
+// A long touch press is how people start a drag, so it must not pop up a dialog.
+ui.pet.addEventListener('contextmenu', event => { event.preventDefault(); if (event.pointerType !== 'touch') openSettings(); });
 
 // --- Reading tasks ---
+let settings = readSettings(null);
+let settingsStale = true; // re-read before the next refresh
 let archived = [];
 let activeDoneIds = null; // null until the archive has been read once
 let running = false;
@@ -291,13 +404,23 @@ let retryTimer = null;
 let unloaded = false;
 
 async function refresh() {
-  const [tasks, day] = await Promise.all([PluginAPI.getTasks(), PluginAPI.getDayContext()]);
+  if (settingsStale) {
+    settingsStale = false;
+    try { applySettings(readSettings(await PluginAPI.loadSyncedData())); } catch (error) { settingsStale = true; throw error; }
+  }
+  const [tasks, day, habits] = await Promise.all([PluginAPI.getTasks(), PluginAPI.getDayContext(), settings.habits.length ? readHabits() : []]);
   const doneIds = new Set(tasks.filter(t => t.isDone).map(t => t.id));
   // Finish Day, deletion or sync removes done tasks from the active list; only then re-read the (large) archive.
-  if (!activeDoneIds || [...activeDoneIds].some(id => !doneIds.has(id))) archived = await PluginAPI.getArchivedTasks();
+  if (!activeDoneIds || [...activeDoneIds].some(id => !doneIds.has(id))) {
+    const newestFirst = (await PluginAPI.getArchivedTasks()).filter(t => t.isDone && t.doneOn).sort((a, b) => b.doneOn - a.doneOn);
+    archived = PRIORITIES.flatMap(([key]) => newestFirst.filter(t => priorityOf(t) === key).slice(0, ARCHIVE_KEEP));
+  }
   activeDoneIds = doneIds;
   const activeIds = new Set(tasks.map(t => t.id)); // a restored task is counted once
-  render(petState({ tasks, archived: archived.filter(t => !activeIds.has(t.id)), todayStr: day.todayStr, now: Date.now(), offsetMs: day.startOfNextDayDiffMs }));
+  render(petState({
+    tasks, archived: archived.filter(t => !activeIds.has(t.id)), habits: habits.filter(h => settings.habits.includes(h.id)), settings,
+    todayStr: day.todayStr, now: Date.now(), offsetMs: day.startOfNextDayDiffMs,
+  }));
 }
 
 function showError(error) {
@@ -326,6 +449,12 @@ async function queueRefresh() {
 
 PluginAPI.registerHook(PluginAPI.Hooks.DATA_CHANGED, queueRefresh);
 PluginAPI.registerHook(PluginAPI.Hooks.DAY_CHANGE, queueRefresh);
+PluginAPI.registerHook(PluginAPI.Hooks.PERSISTED_DATA_CHANGED, () => { settingsStale = true; return queueRefresh(); }); // saved here or on another device
+// Two changes have no hook of their own, so watch the app's internal actions for them.
+PluginAPI.registerHook(PluginAPI.Hooks.ACTION, ({ action }) => {
+  if (action?.type === '[Archive] Remote Archive Data Applied') { activeDoneIds = null; return queueRefresh(); } // tasks finished and archived on another device
+  if (settings.habits.length && /^\[Simple ?Counter\]/.test(action?.type)) return queueRefresh(); // a habit was checked off
+});
 // A due time can pass while nothing else changes.
 const overdueCheck = setInterval(queueRefresh, OVERDUE_CHECK_MS);
 queueRefresh();
@@ -333,8 +462,8 @@ queueRefresh();
 function dispose() {
   unloaded = true;
   clearInterval(overdueCheck);
-  [retryTimer, munchTimer, bubbleTimer, dragTimer].forEach(clearTimeout);
-  window.removeEventListener('resize', keepOnScreen);
+  [retryTimer, munchTimer, bubbleTimer, dragTimer, resizeTimer].forEach(clearTimeout);
+  window.removeEventListener('resize', onResize);
   ui.host.remove();
   if (window[INSTANCE_KEY]?.dispose === dispose) delete window[INSTANCE_KEY];
 }

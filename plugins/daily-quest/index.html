@@ -6,40 +6,68 @@
 <title>Daily Quest</title>
 <!-- Super Productivity styles controls; the map tints itself from the host theme so it also works in dark mode. -->
 <style>
+/* Some themes (Glass, Liquid Glass) have see-through pages and cards. Here things lie on top of each other, so they need solid colours: --solid is the page colour laid over plain white or black, --surface is a card on that. */
+:root { --solid: var(--bg, #f6f7f4); --surface: linear-gradient(var(--card-bg, #fff) 0 0), var(--solid); }
+@supports (color: rgb(from white calc(r * alpha) g b)) {
+ :root { --plain: calc(246 - 222 * var(--is-dark-theme, 0)); --solid: rgb(from var(--bg, #f6f7f4) calc(r * alpha + var(--plain) * (1 - alpha)) calc(g * alpha + var(--plain) * (1 - alpha)) calc(b * alpha + var(--plain) * (1 - alpha)) / 1); }
+}
 html { background: var(--bg, #f6f7f4); }
 body { container-type: inline-size; box-sizing: border-box; margin: 0 auto; max-width: 1400px; padding: var(--s2, 16px); background: var(--bg, #f6f7f4); color: var(--text-color, #222); font-family: var(--font-primary-stack, system-ui, sans-serif); }
-header { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: var(--s, 8px) var(--s2, 16px); margin-bottom: var(--s2, 16px); }
-header h1 { margin: 0 0 var(--s-half, 4px); }
-header p { margin: 0; }
-#progress { display: block; margin-top: var(--s-half, 4px); }
-.tools { display: flex; align-items: center; gap: var(--s, 8px); flex-wrap: wrap; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s2, 16px); min-height: 24px; margin-bottom: 12px; }
+header h1, header p { margin: 0; }
+/* The app's own header already says "Daily Quest". */
+.in-app header h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 button { box-sizing: border-box; min-width: 0; min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
 button:focus-visible, [role="option"]:focus-visible { outline: 2px solid var(--c-primary, Highlight); outline-offset: 3px; }
-#status { display: flex; align-items: center; justify-content: space-between; gap: var(--s2, 16px); margin-bottom: var(--s2, 16px); }
+/* Messages float over the map, so nothing jumps when they come and go. */
+#status { position: fixed; z-index: 4; inset: auto 16px 16px; box-sizing: border-box; display: flex; align-items: center; gap: var(--s, 8px); width: fit-content; max-width: min(560px, calc(100% - 32px)); min-height: 52px; margin: 0 auto; padding: 4px 4px 4px var(--s2, 16px); border: 1px solid var(--extra-border-color, #ddd); border-radius: var(--card-border-radius, 8px); background: var(--surface); box-shadow: 0 6px 24px rgb(0 0 0 / .28); transition: opacity .2s, transform .2s; }
+#status:not(.shown) { opacity: 0; transform: translateY(12px); pointer-events: none; }
+#status:not(.shown) button { visibility: hidden; }
+#status.error { border-color: var(--color-danger, #b00020); }
 #status-message { min-width: 0; overflow-wrap: anywhere; }
-#dismiss-status { flex-shrink: 0; }
+#dismiss-status { flex: 0 0 auto; width: 44px; padding: 0; border-color: transparent; font-size: 1.4em; line-height: 1; }
 [hidden] { display: none !important; }
 
 /* Map */
-.map { --land-tint: var(--bg, #f6f7f4); position: relative; isolation: isolate; width: 100%; min-width: 0; aspect-ratio: 2 / 3; min-height: 520px; border-radius: var(--card-border-radius, 8px); border: 1px solid var(--divider-color, #ddd); background: color-mix(in srgb, #d8c89a 12%, var(--land-tint)); }
+.map { --land-tint: var(--solid); --ink: color-mix(in srgb, var(--text-color, #222) 38%, var(--land-tint)); position: relative; isolation: isolate; width: 100%; min-width: 0; box-sizing: border-box; height: clamp(520px, calc(100dvh - 72px), 780px); border-radius: var(--card-border-radius, 8px); border: 1px solid var(--divider-color, #ddd); background: color-mix(in srgb, #d8c89a 14%, var(--land-tint)); }
 .landscape, .trails { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* The map lets the detail card hang past its edge; only the artwork is clipped. */
-.landscape { border-radius: inherit; }
+.landscape { border-radius: inherit; stroke-linecap: round; stroke-linejoin: round; }
 .land { fill: color-mix(in srgb, #6a9c70 24%, var(--land-tint)); }
-.water { stroke: color-mix(in srgb, #3d9ad9 30%, var(--land-tint)); }
-.peak { fill: color-mix(in srgb, var(--text-color, #222) 10%, var(--land-tint)); }
-.peak-shade { fill: color-mix(in srgb, var(--text-color, #222) 17%, var(--land-tint)); }
-.crown { fill: color-mix(in srgb, #3f7a4d 48%, var(--land-tint)); }
-.trunk, .bridge { stroke: color-mix(in srgb, var(--text-color, #222) 35%, var(--land-tint)); }
-.bridge { fill: color-mix(in srgb, #b08a5a 35%, var(--land-tint)); }
+.bank { stroke: color-mix(in srgb, #6a9c70 38%, var(--land-tint)); }
+.water { stroke: color-mix(in srgb, #3d9ad9 34%, var(--land-tint)); }
+.ripple { stroke: color-mix(in srgb, #8fd0ff 45%, var(--land-tint)); }
+.peak { fill: color-mix(in srgb, var(--text-color, #222) 13%, var(--land-tint)); }
+.peak-shade { fill: color-mix(in srgb, var(--text-color, #222) 22%, var(--land-tint)); }
+.snow { fill: color-mix(in srgb, #fff 60%, var(--land-tint)); }
+.crown { fill: color-mix(in srgb, #3f7a4d 50%, var(--land-tint)); }
+.crown-shade { fill: color-mix(in srgb, #3f7a4d 68%, var(--land-tint)); }
+.trunk, .ink { stroke: var(--ink); }
+.wall { fill: color-mix(in srgb, #d9b98a 55%, var(--land-tint)); stroke: var(--ink); }
+.roof { fill: color-mix(in srgb, #b5533c 50%, var(--land-tint)); stroke: var(--ink); }
+.canvas { fill: color-mix(in srgb, #e0a040 50%, var(--land-tint)); stroke: var(--ink); }
+.deck { fill: color-mix(in srgb, #b08a5a 60%, var(--land-tint)); stroke: var(--ink); }
 .trails { color: var(--text-color-muted, #788397); }
 .trails .done { color: var(--color-success, #3c9a5f); }
 .trails .branch { opacity: .75; }
 /* Waypoints are the boss's subtasks, strung along the trail to it. */
 .waypoints { position: absolute; inset: 0; pointer-events: none; }
-.waypoint { position: absolute; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--text-color-muted, #888); background: var(--card-bg, #fff); transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer; }
+.waypoint { position: absolute; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--text-color-muted, #888); background: var(--surface); transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer; }
 .waypoint[data-status="next"] { border-color: var(--c-primary, #1683fa); }
 .waypoint[data-status="active"] { border-color: var(--c-primary, #1683fa); background: var(--c-primary, #1683fa); animation: pulse 2s ease-out infinite; }
+/* The adventurer walks the trail as quests get done. */
+.hero { position: absolute; left: 0; top: 0; width: 30px; height: 38px; pointer-events: none; offset-anchor: 50% 96%; offset-rotate: 0deg; transition: offset-distance 1.4s ease-in-out; filter: drop-shadow(0 2px 2px rgb(0 0 0 / .3)); }
+@supports not (offset-path: path("M0 0")) { .hero { display: none; } }
+.hero .cape { fill: var(--c-primary, #1683fa); }
+.hero .fold { fill: rgb(0 0 0 / .16); }
+.hero .face { fill: #f6d3ae; }
+.hero .eyes { fill: none; stroke: #3a2c22; stroke-width: 1.7; stroke-linecap: round; }
+.hero .gear { fill: none; stroke: #8a6238; stroke-width: 2.2; stroke-linecap: round; }
+.hero .lantern { fill: #ffca28; stroke: #8a6238; stroke-width: 1; }
+.hero .boot { fill: #6d4a30; }
+/* On the way while the timer runs. */
+.hero[data-walking="true"] g { animation: walk .9s ease-in-out infinite; }
+@keyframes walk { 50% { transform: translateY(-2px); } }
 .waypoint[data-status="complete"] { border-color: var(--color-success, #3c9a5f); background: var(--color-success, #3c9a5f); }
 /* The stop layer covers the map; only the stops themselves take clicks so waypoints stay reachable. */
 .stops { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }
@@ -54,16 +82,16 @@ button:focus-visible, [role="option"]:focus-visible { outline: 2px solid var(--c
 [data-role="recovery"] { --x: 72%; --y: 84%; }
 .stop { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: inherit; text-align: center; cursor: pointer; }
 .stop:hover, .stop:active { background: none; filter: none; }
-.orb { position: relative; display: grid; place-items: center; width: var(--orb); height: var(--orb); border-radius: 50%; border: 2px dashed var(--text-color-muted, #888); background: var(--card-bg, #fff); color: var(--text-color-muted, #888); box-shadow: var(--whiteframe-shadow-2dp, 0 2px 6px rgb(0 0 0 / .18)); transition: transform .15s ease, box-shadow .15s ease; }
+.orb { position: relative; display: grid; place-items: center; width: var(--orb); height: var(--orb); border-radius: 50%; border: 2px dashed var(--text-color-muted, #888); background: var(--surface); color: var(--text-color-muted, #888); box-shadow: var(--whiteframe-shadow-2dp, 0 2px 6px rgb(0 0 0 / .18)); transition: transform .15s ease, box-shadow .15s ease; }
 .stop:hover .orb { transform: translateY(-2px) scale(1.04); border-color: var(--c-primary, #1683fa); }
-.stop[aria-expanded="true"] .orb { box-shadow: 0 0 0 4px var(--bg, #fff), 0 0 0 7px var(--c-primary, #1683fa); }
+.stop[aria-expanded="true"] .orb { box-shadow: 0 0 0 4px var(--solid), 0 0 0 7px var(--c-primary, #1683fa); }
 .stop[data-status="chosen"] .orb { border: 2px solid var(--c-primary, #1683fa); color: var(--c-primary, #1683fa); }
 .stop[data-status="active"] .orb { border: 2px solid var(--c-primary, #1683fa); background: var(--c-primary, #1683fa); color: #fff; animation: pulse 2s ease-out infinite; }
 .stop[data-status="complete"] .orb { border: 2px solid var(--color-success, #3c9a5f); background: var(--color-success, #3c9a5f); color: #fff; }
-.stop[data-status="complete"] .orb::after { content: "✓"; position: absolute; top: -4px; right: -4px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--card-bg, #fff); color: var(--color-success, #3c9a5f); font-size: 13px; font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / .25); }
+.stop[data-status="complete"] .orb::after { content: "✓"; position: absolute; top: -4px; right: -4px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); color: var(--color-success, #3c9a5f); font-size: 13px; font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / .25); }
 .step.count { left: auto; right: -4px; top: -4px; bottom: auto; background: var(--c-primary, #1683fa); color: #fff; }
-.step { position: absolute; bottom: -4px; left: -4px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--text-color, #222); color: var(--bg, #fff); font-size: 11px; font-weight: 700; }
-.stop-label { display: flex; flex-direction: column; max-width: 100%; padding: 2px 8px; border-radius: 8px; background: color-mix(in srgb, var(--card-bg, #fff) 85%, transparent); }
+.step { position: absolute; bottom: -4px; left: -4px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--text-color, #222); color: var(--solid); font-size: 11px; font-weight: 700; }
+.stop-label { display: flex; flex-direction: column; max-width: 100%; padding: 2px 8px; border-radius: 8px; background: var(--surface); }
 .stop-label strong { font-size: .95em; }
 .stop-value { max-width: 100%; font-size: .85em; color: var(--text-color-muted, #666); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .quest-icon { width: 55%; height: 55%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -71,10 +99,10 @@ button:focus-visible, [role="option"]:focus-visible { outline: 2px solid var(--c
 .stop.victory .orb { animation: victory .9s ease-out; }
 @keyframes victory { 0% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-success, #3c9a5f) 70%, transparent); } 35% { transform: scale(1.18); } 100% { transform: scale(1); box-shadow: 0 0 0 28px transparent; } }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c-primary, #1683fa) 55%, transparent); } 100% { box-shadow: 0 0 0 16px transparent; } }
-@media (prefers-reduced-motion: reduce) { .orb, .stop.victory .orb, .panel, .waypoint { transition: none; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .orb, .stop.victory .orb, .panel, .waypoint, .hero, .hero g, #status { transition: none; animation: none !important; } }
 
 /* Detail card */
-.panel { position: absolute; z-index: 2; box-sizing: border-box; max-width: calc(100% - 24px); margin: 0; box-shadow: 0 10px 32px rgb(0 0 0 / .24); animation: pop .16s ease-out; }
+.panel { position: absolute; z-index: 2; box-sizing: border-box; background: var(--surface); max-width: calc(100% - 24px); margin: 0; box-shadow: 0 10px 32px rgb(0 0 0 / .24); animation: pop .16s ease-out; }
 #detail { display: flex; flex-direction: column; gap: 12px; }
 @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.98); } }
 .panel h2, .panel p { margin: 0; }
@@ -92,20 +120,19 @@ button:focus-visible, [role="option"]:focus-visible { outline: 2px solid var(--c
 .row:disabled { opacity: 1; }
 .camp-item { display: flex; align-items: center; gap: var(--s, 8px); min-width: 0; padding: 2px 2px 2px 10px; border: 1px solid var(--divider-color, #ddd); border-radius: var(--card-border-radius, 8px); }
 .camp-item button { flex: 0 0 auto; min-height: 36px; }
-.camp-item[data-status="active"] > button:not(.remove) { opacity: 1; border-color: var(--c-primary, #1683fa); color: var(--c-primary, #1683fa); }
+.camp-item[data-status="active"] > button:not(.remove) { border-color: var(--c-primary, #1683fa); color: var(--c-primary, #1683fa); }
 .camp-item .remove { width: 36px; padding: 0; font-size: 1.2em; }
-.row-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.row-title { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .mark { flex: 0 0 1.2em; text-align: center; color: var(--text-color-muted, #888); }
 [data-status="active"] > .mark { color: var(--c-primary, #1683fa); }
 [data-status="complete"] > .mark { color: var(--color-success, #3c9a5f); font-weight: 700; }
 [data-status="complete"] > .row-title { color: var(--text-color-muted, #888); text-decoration: line-through; }
-/* Running and done are states, not actions: shown at full strength instead of a faded button. */
-#act[data-state="active"] { background: transparent; border: 1px solid var(--c-primary, #1683fa); color: var(--c-primary, #1683fa); opacity: 1; }
+/* Done is a state, not an action: shown at full strength instead of a faded button. */
 #act[data-state="complete"] { background: var(--color-success, #3c9a5f); border-color: var(--color-success, #3c9a5f); opacity: 1; }
 
 /* Picker */
-dialog { width: min(560px, calc(100% - 32px)); max-height: 85dvh; padding: 0; color: var(--text-color, #222); background: var(--card-bg, Canvas); }
-dialog::backdrop { background: rgb(0 0 0 / .45); }
+dialog { width: min(560px, calc(100% - 32px)); max-height: 85dvh; padding: 0; border: 0; border-radius: var(--radius-lg, 16px); color: var(--text-color, #222); background: var(--surface); }
+dialog::backdrop { background: var(--c-backdrop, rgb(0 0 0 / .45)); }
 #picker-form { display: flex; flex-direction: column; max-height: 85dvh; padding: var(--s2, 16px); box-sizing: border-box; }
 .picker-head h2 { margin: 0 0 var(--s-half, 4px); }
 .picker-head p { margin: 0 0 var(--s2, 16px); }
@@ -113,8 +140,8 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; }
 #task-mode { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 #task-count { margin: var(--s, 8px) 0 0; font-size: .85em; }
-#task-choice { min-height: 0; overflow-y: auto; margin: var(--s, 8px) 0 0; padding: 4px; list-style: none; display: grid; gap: 4px; align-content: start; }
-[role="option"] { display: flex; align-items: center; gap: var(--s, 8px); min-height: 44px; padding: 8px 12px; border-radius: var(--card-border-radius, 8px); border: 1px solid transparent; cursor: pointer; }
+#task-choice { min-height: 0; overflow-y: auto; margin: var(--s, 8px) 0 0; padding: 4px; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+[role="option"] { flex: 0 0 auto; display: flex; align-items: center; gap: var(--s, 8px); min-height: 44px; padding: 8px 12px; border-radius: var(--card-border-radius, 8px); border: 1px solid transparent; cursor: pointer; }
 [role="option"][aria-selected="true"] { background: var(--select-hover-bg, rgb(0 0 0 / .06)); border-color: var(--c-primary, #1683fa); }
 .option-text { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
 .option-meta { font-size: .85em; color: var(--text-color-muted, #666); }
@@ -131,13 +158,16 @@ mark { background: color-mix(in srgb, var(--c-primary, #1683fa) 25%, transparent
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s, 8px); padding-top: var(--s2, 16px); flex-shrink: 0; }
 
 @container (min-width: 560px) {
- .map { aspect-ratio: 1200 / 760; min-height: 340px; }
+ .map { height: clamp(340px, calc(100dvh - 72px), 70cqw); }
  [data-role="buff"] { --x: 12%; --y: 28%; }
  [data-role="side"] { --x: 36%; --y: 76%; }
  [data-role="boss"] { --x: 64%; --y: 28%; }
  [data-role="recovery"] { --x: 87%; --y: 66%; }
 }
 @media (max-width: 600px) {
+ /* The card's button sits near the bottom here, so messages come in from the top. */
+ #status { inset: 12px 12px auto; }
+ #status:not(.shown) { transform: translateY(-12px); }
  dialog { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 16px 16px 0 0; }
 }
 @media (max-width: 360px) { .suggestions { grid-template-columns: minmax(0, 1fr); } }
@@ -145,32 +175,28 @@ mark { background: color-mix(in srgb, var(--c-primary, #1683fa) 25%, transparent
 </head>
 <body>
 <header>
- <div><h1>Daily Quest</h1><p class="text-muted">A little courage for today.</p><small class="text-muted" id="progress" aria-live="polite">Loading your map…</small></div>
- <div class="tools"><span id="demo" class="text-muted" hidden>Demo mode</span></div>
+ <h1>Daily Quest</h1>
+ <p class="text-muted" id="progress" aria-live="polite">Loading your map…</p>
+ <span class="chip" id="demo" hidden>Demo mode</span>
 </header>
-<div id="status" class="card" hidden><span id="status-message" role="status" aria-live="polite"></span><button id="dismiss-status" aria-label="Dismiss message">Dismiss</button></div>
+<div id="status"><span id="status-message" role="status" aria-live="polite"></span><button class="btn-icon" id="dismiss-status" aria-label="Dismiss message">×</button></div>
 <main class="map" aria-label="Your daily adventure map">
-<svg class="landscape" viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<svg class="landscape" aria-hidden="true">
 <defs>
- <g id="tree"><path class="trunk" d="M0 0v19" stroke-width="2"/><path class="crown" d="M-10 4 0-30 10 4Q0 8-10 4"/></g>
- <g id="mountain"><path class="peak" d="M-85 60 0-65 88 60Q20 67-85 60"/><path class="peak-shade" d="M0-65 18 3 88 60H40L-5 0Z"/></g>
+ <g id="pine"><path class="trunk" d="M0 0v-9" stroke-width="2.4"/><path class="crown" d="M0-40 9-22H5l8 16H-13l8-16h-4Z"/><path class="crown-shade" d="M0-40 9-22H5l8 16H0Z"/></g>
+ <g id="oak"><path class="trunk" d="M0 0v-10" stroke-width="2.4"/><circle class="crown" cy="-20" r="13"/><path class="crown-shade" d="M4-32a13 13 0 0 1-9 24.5A16 16 0 0 0 4-32"/></g>
+ <g id="mountain"><path class="peak" d="M-86 0-10-114Q0-128 9-114L88 0Q0 9-86 0"/><path class="peak-shade" d="M9-114 88 0Q60 4 38 5L-6-62 14-84Z"/><path class="snow" d="M-10-114Q0-128 9-114L28-87 15-92 4-80-7-92-24-86Q-28-87-10-114"/></g>
+ <g id="hill"><path class="ink" d="M-16 0Q0-17 16 0M8-7Q18-13 27-2" fill="none" stroke-width="1.6" opacity=".55"/></g>
+ <g id="grass"><path class="ink" d="M-5 0-7-6M0 0V-8M5 0 7-6" fill="none" stroke-width="1.5" opacity=".5"/></g>
+ <g id="home" stroke-width="1.6"><path class="wall" d="M-13 0V-15H13V0Z"/><path class="roof" d="M-18-14 0-30 18-14Z"/><path class="ink" d="M-3.5 0V-8H3.5V0" fill="none"/></g>
+ <g id="tent" stroke-width="1.6"><path class="canvas" d="M-19 0 0-27 19 0Z"/><path class="ink" d="M0-27-6 0M0-27 6 0M0-27V-32" fill="none"/></g>
+ <g id="compass" fill="none" stroke-width="1.5" opacity=".6"><circle class="ink" r="20"/><path class="ink" d="M0-28 5-5 28 0 5 5 0 28-5 5-28 0-5-5Z"/><path d="M0-28 5-5H-5Z" fill="var(--ink)"/></g>
 </defs>
-<g class="land">
- <path d="M0 130C80 130 90 195 170 190S230 280 170 272 100 230 58 270 45 330 150 350 300 388 255 420 230 500 145 480 100 448 58 480 0 497 0 497Z"/>
- <path d="M190 110C360 96 285 175 402 152S490 103 560 125 570 178 605 211 630 283 570 282 561 340 504 321 520 269 455 274 442 225 388 223 370 183 320 175Z"/>
- <path d="M717 295C740 257 813 266 835 300S897 308 928 347 900 418 849 403 825 356 777 355 669 358 689 327Z"/>
- <path d="M1200 324C1120 296 1135 353 1077 366S1037 392 993 418 942 471 1016 478 1026 520 1111 500 1200 494 1200 494Z"/>
- <path d="M0 572C85 500 110 517 192 525S293 584 218 575 154 613 130 640 189 684 131 713 0 714 0 714Z"/>
- <path d="M372 551C486 520 531 537 544 580S549 634 592 656 647 726 536 730 368 742 330 713 420 692 370 638 305 577 372 551Z"/>
- <path d="M846 582C901 541 921 599 987 590S1067 608 1093 630 1197 660 1133 692 1045 714 983 695 916 646 867 630 801 608 846 582Z"/>
-</g>
-<path id="river-path" d="M100 104C141 150 247 102 266 204S280 261 359 313 390 383 488 412M510 456C525 545 592 496 594 580S704 613 724 686 760 745 791 796M598 568C800 530 666 627 839 650S864 725 1007 792" fill="none" class="water" stroke-width="34"/>
-<g id="mountains" opacity=".85"><use href="#mountain" transform="translate(755 150) scale(.72)"/><use href="#mountain" transform="translate(827 132)"/><use href="#mountain" transform="translate(684 176) scale(.5)"/><use href="#mountain" transform="translate(946 270) scale(1.2)"/><use href="#mountain" transform="translate(1030 270) scale(.85)"/><use href="#mountain" transform="translate(833 293) scale(.9)"/><use href="#mountain" transform="translate(886 324) scale(.7)"/></g>
-<g id="trees"><use href="#tree" transform="translate(52 218)"/><use href="#tree" transform="translate(108 203)"/><use href="#tree" transform="translate(157 236)"/><use href="#tree" transform="translate(24 354)"/><use href="#tree" transform="translate(52 399)"/><use href="#tree" transform="translate(96 430)"/><use href="#tree" transform="translate(146 402)"/><use href="#tree" transform="translate(190 444)"/><use href="#tree" transform="translate(370 215)"/><use href="#tree" transform="translate(408 236)"/><use href="#tree" transform="translate(453 124)"/><use href="#tree" transform="translate(482 153)"/><use href="#tree" transform="translate(509 190)"/><use href="#tree" transform="translate(544 185)"/><use href="#tree" transform="translate(566 227)"/><use href="#tree" transform="translate(592 205)"/><use href="#tree" transform="translate(511 295)"/><use href="#tree" transform="translate(757 296)"/><use href="#tree" transform="translate(836 343)"/><use href="#tree" transform="translate(898 378)"/><use href="#tree" transform="translate(1081 239)"/><use href="#tree" transform="translate(1103 265)"/><use href="#tree" transform="translate(991 405)"/><use href="#tree" transform="translate(1110 410)"/><use href="#tree" transform="translate(1144 392)"/><use href="#tree" transform="translate(1078 451)"/><use href="#tree" transform="translate(1102 470)"/><use href="#tree" transform="translate(1133 452)"/><use href="#tree" transform="translate(63 579)"/><use href="#tree" transform="translate(101 615)"/><use href="#tree" transform="translate(147 562)"/><use href="#tree" transform="translate(29 644)"/><use href="#tree" transform="translate(223 706)"/><use href="#tree" transform="translate(405 632)"/><use href="#tree" transform="translate(425 707)"/><use href="#tree" transform="translate(468 563)"/><use href="#tree" transform="translate(468 620)"/><use href="#tree" transform="translate(498 655)"/><use href="#tree" transform="translate(540 684)"/><use href="#tree" transform="translate(573 696)"/><use href="#tree" transform="translate(887 623)"/><use href="#tree" transform="translate(945 649)"/><use href="#tree" transform="translate(992 670)"/><use href="#tree" transform="translate(1018 638)"/><use href="#tree" transform="translate(1040 692)"/><use href="#tree" transform="translate(1064 663)"/></g>
-<g class="bridge" stroke-width="3" transform="translate(597 573) rotate(-12)"><path d="M-24-9H24V9H-24Z"/><path d="M-24-15V17M24-15V17M-23-3H23M-23 5H23"/></g>
+<g id="scenery"></g>
 </svg>
 <svg class="trails" aria-hidden="true"></svg>
 <div class="waypoints" id="waypoints" aria-hidden="true"></div>
+<svg class="hero" viewBox="0 0 30 38" aria-hidden="true"><g><path class="gear" d="M25.5 8V36"/><circle class="lantern" cx="25.5" cy="6.5" r="3"/><path class="boot" d="M8 34h6v3H7.5ZM16 34h6l.5 3H16Z"/><path class="cape" d="M14.5 2.5C21 3 23 10 23 16l2 17.5q-10.5 3.5-21 0L6 16C6 10 8 3 14.5 2.5Z"/><path class="fold" d="M14.5 2.5C21 3 23 10 23 16l2 17.5q-4 1.3-8 1.7Q20 20 17 13Z"/><ellipse class="face" cx="14.5" cy="13.5" rx="5.8" ry="5.3"/><path class="cape" d="M8 15Q7 6.5 14.5 6.5T21 15Q19.5 9.8 14.5 9.8T8 15Z"/><path class="eyes" d="M12.3 13.6v.9M16.7 13.6v.9"/></g></svg>
 <ul class="stops">
  <li data-role="buff"><button class="stop" id="node-buff" aria-expanded="false" aria-controls="panel"><span class="orb"><svg class="quest-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 14H35V26a13 13 0 0 1-27 0ZM35 16h4a6 6 0 0 1 0 12h-4M8 40H37"/></svg><span class="step">1</span></span><span class="stop-label"><strong>Buff</strong><span class="stop-value"></span></span></button></li>
  <li data-role="boss"><button class="stop" id="node-boss" aria-expanded="false" aria-controls="panel"><span class="orb"><svg class="quest-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 42 12 15 18 21 25 6 32 21 37 16 44 42Z"/><path d="M25 6V1L35 3 25 5M19 42V34a5 5 0 0 1 10 0v8"/></svg><span class="step">2</span></span><span class="stop-label"><strong>Final boss</strong><span class="stop-value"></span></span></button></li>
@@ -179,18 +205,19 @@ mark { background: color-mix(in srgb, var(--c-primary, #1683fa) 25%, transparent
 </ul>
 <aside class="card panel" id="panel" aria-label="Quest details" hidden>
  <section id="detail" aria-labelledby="detail-title">
-  <div class="detail-head"><span class="orb" id="detail-icon"></span><div><small class="text-muted" id="detail-step"></small><h2 id="detail-title" tabindex="-1"></h2></div><button id="close-detail" aria-label="Back to route">×</button></div>
+  <div class="detail-head"><span class="orb" id="detail-icon"></span><div><small class="text-muted" id="detail-step"></small><h2 id="detail-title" tabindex="-1"></h2></div><button class="btn-icon" id="close-detail" aria-label="Back to route">×</button></div>
   <button class="slot" id="choice" aria-haspopup="dialog"><span class="slot-text" id="choice-text"></span><span class="slot-cta" id="choice-cta" aria-hidden="true"></span></button>
   <p class="text-muted" id="detail-hint"></p>
+  <button class="btn-primary" id="act" data-key="act"></button>
+  <small class="text-muted" id="attempts" hidden></small>
   <small class="text-muted" id="steps-summary" hidden></small>
   <ol class="rows" id="steps" aria-labelledby="steps-summary" hidden></ol>
   <ul class="rows" id="camp" aria-label="Stashed side quests" hidden></ul>
-  <small class="text-muted" id="attempts" hidden></small>
-  <button class="btn-primary" id="act"></button>
  </section>
 </aside>
 </main>
-<dialog class="card" id="picker" aria-labelledby="picker-title">
+<!-- No .card here: the UI kit gives that class a display value, which would keep the closed dialog on screen. -->
+<dialog id="picker" aria-labelledby="picker-title">
 <form id="picker-form">
  <div class="picker-head"><h2 id="picker-title"></h2><p class="text-muted" id="picker-help"></p></div>
  <div class="picker-body">
@@ -204,7 +231,7 @@ mark { background: color-mix(in srgb, var(--c-primary, #1683fa) 25%, transparent
    <div id="suggestions" class="suggestions" role="group" aria-label="Suggested activities"></div>
    <label for="ritual">Or make it your own</label>
    <input id="ritual" maxlength="100" autocomplete="off">
-   <p class="text-muted" id="ritual-note">Checking this off leaves your task timer running.</p>
+   <p class="text-muted" id="ritual-note"></p>
   </div>
   <p id="picker-error" role="alert"></p>
  </div>
@@ -231,14 +258,16 @@ const suggestions = {
  recovery: ['Walk outside', 'Stretch for a minute', 'Get a glass of water', 'Rest your eyes']
 };
 let state = { version: 3, boss: null, side: [], buff: null, recovery: null, attempts: {}, rituals: {} };
-let tasks = [], currentId = null, selected = null, ready = false, busy = false, stale = false;
+let tasks = [], currentId = null, today = '', dayOffset = 0;
+let selected = null, ready = false, busy = false;
 let matches = [], activeIndex = -1;
+const dateOf = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const demoTasks = [
- { id: 'demo-boss', title: 'Untangle the sync architecture', isDone: false, tagIds: [], dueDay: dueToday(), timeEstimate: 5400000, subTaskIds: ['demo-step-1', 'demo-step-2', 'demo-step-3'] },
+ { id: 'demo-boss', title: 'Untangle the sync architecture', isDone: false, tagIds: [], dueDay: dateOf(new Date()), timeEstimate: 5400000, subTaskIds: ['demo-step-1', 'demo-step-2', 'demo-step-3'] },
  { id: 'demo-step-1', title: 'Sketch the current data flow', isDone: false, parentId: 'demo-boss', tagIds: [] },
  { id: 'demo-step-2', title: 'List the conflict cases', isDone: false, parentId: 'demo-boss', tagIds: [] },
  { id: 'demo-step-3', title: 'Pick one case and fix it', isDone: false, parentId: 'demo-boss', tagIds: [] },
- { id: 'demo-side', title: 'Review one small PR', isDone: false, tagIds: [], dueDay: dueToday(), timeEstimate: 900000 },
+ { id: 'demo-side', title: 'Review one small PR', isDone: false, tagIds: [], dueDay: dateOf(new Date()), timeEstimate: 900000 },
  { id: 'demo-third', title: 'Write down one ridiculous idea', isDone: false, tagIds: [] },
  { id: 'demo-fourth', title: 'Reply to the hardware vendor', isDone: false, tagIds: [] }
 ];
@@ -246,23 +275,36 @@ const api = window.PluginAPI || (demo ? {
  getTasks: async () => demoTasks,
  loadSyncedData: async () => sessionStorage.getItem('daily-quest-demo'),
  persistDataSynced: async (value) => sessionStorage.setItem('daily-quest-demo', value),
- dispatchAction: async (action) => { currentId = action.id; },
- updateTask: async (id, updates) => { Object.assign(demoTasks.find(task => task.id === id), updates); }
+ startTracking: async (id) => { currentId = id; },
+ stopTracking: async () => { currentId = null; },
+ updateTask: async (id, updates) => { Object.assign(demoTasks.find(task => task.id === id), updates); if (updates.isDone && id === currentId) currentId = null; }
 } : null);
 $('demo').hidden = !demo;
-function notify(message) { $('status-message').textContent = message; $('status').hidden = !message; }
+document.body.classList.toggle('in-app', !demo);
+let messageTimer = null;
+/** Shows a message over the map. Good news leaves by itself; an error stays until it is dismissed. */
+function notify(message, error = false) {
+ clearTimeout(messageTimer);
+ $('status').classList.toggle('shown', Boolean(message));
+ if (!message) { messageTimer = setTimeout(() => { $('status-message').textContent = ''; }, 200); return; } // gone once faded
+ $('status-message').textContent = message;
+ $('status').classList.toggle('error', error);
+ if (!error) messageTimer = setTimeout(notify, 6000, '');
+}
 $('dismiss-status').addEventListener('click', () => notify(''));
-function day() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
-// Super Productivity marks Today by a padded local dueDay (YYYY-MM-DD); TODAY is a virtual tag, never in tagIds.
-function dueToday() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+/** The day a timestamp belongs to in Super Productivity, whose day can start later than midnight. */
+function dayOf(timestamp) { return dateOf(new Date(timestamp - dayOffset)); }
+/** The day a task is planned for; a time wins over a day, as in the app. */
+function dueOf(task) { return task.dueWithTime ? dayOf(task.dueWithTime) : task.dueDay; }
 function isTask(role) { return role === 'boss' || role === 'side'; }
 function byId(id) { return id ? tasks.find(task => task.id === id) : undefined; }
-// Subtasks that are archived or deleted are simply not shown.
-function stepsFor(boss) { return (boss?.subTaskIds || []).map(byId).filter(Boolean); }
+// "Won't do" also counts as done in the app, but giving up on a task is not a win: it just leaves the map.
+function dropped(task) { return Boolean(task.isDone && task.wontDoOn && task.wontDoOn === task.doneOn); }
+// Subtasks that are archived, deleted or dropped are simply not shown.
+function stepsFor(boss) { return (boss?.subTaskIds || []).map(byId).filter(task => task && !dropped(task)); }
 // Finished quests stay on the map for the day they were done, then make room for new ones.
-function startOfToday() { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
-function expired(task) { return Boolean(task?.isDone && task.doneOn && task.doneOn < startOfToday()); }
-function current(id) { const task = byId(id); return expired(task) ? undefined : task; }
+function expired(task) { return Boolean(task?.isDone && task.doneOn && dayOf(task.doneOn) < today); }
+function current(id) { const task = byId(id); return task && !expired(task) && !dropped(task) ? task : undefined; }
 function campTasks() { return state.side.map(current).filter(Boolean); }
 function titleFor(role) { return role === 'boss' ? current(state.boss)?.title : role === 'side' ? undefined : state[role]; }
 function statusFor(role) {
@@ -277,12 +319,18 @@ function statusFor(role) {
   if (boss.isDone) return 'complete';
   return boss.id === currentId || boss.subTaskIds?.includes(currentId) ? 'active' : 'chosen';
  }
- return !state[role] ? 'empty' : state.rituals[role] === day() ? 'complete' : 'chosen';
+ return !state[role] ? 'empty' : state.rituals[role] === today ? 'complete' : 'chosen';
 }
 const statusWords = { empty: 'Nothing chosen yet', chosen: 'Ready', active: 'In progress', complete: 'Done for today' };
 
-let bossWasDone = null;
+let bossWasDone = null, drawn = '';
+/** Everything the map shows, so a refresh that changed nothing visible (tracking time, say) can leave it alone. */
+function picture() {
+ const boss = current(state.boss);
+ return JSON.stringify([ready, state, currentId, today, [boss, ...stepsFor(boss), ...campTasks()].map(task => task && [task.id, task.title, task.isDone])]);
+}
 function render() {
+ drawn = picture();
  const bossDone = statusFor('boss') === 'complete';
  // Celebrate only a change seen in this view, not a boss that was already done when it opened.
  if (ready && bossWasDone === false && bossDone) celebrate();
@@ -296,7 +344,7 @@ function render() {
    const waiting = campTasks().filter(task => !task.isDone).length;
    node.querySelector('.step').hidden = !waiting;
    node.querySelector('.step').textContent = waiting;
-   node.querySelector('.stop-value').textContent = waiting ? `${waiting} waiting` : 'Stash for later…';
+   node.querySelector('.stop-value').textContent = waiting ? `${waiting} waiting` : status === 'complete' ? 'All done' : 'Stash for later…';
    node.title = 'Optional side quests';
    node.setAttribute('aria-label', `Optional: Side quests, ${waiting} waiting.`);
    continue;
@@ -311,6 +359,7 @@ function render() {
 }
 function celebrate() {
  const node = $('node-boss');
+ notify(demo ? 'Demo: victory! No real task was changed.' : 'Victory! The boss is defeated.');
  node.classList.remove('victory'); void node.offsetWidth; node.classList.add('victory');
 }
 $('node-boss').addEventListener('animationend', event => { if (event.animationName === 'victory') $('node-boss').classList.remove('victory'); });
@@ -320,11 +369,12 @@ function renderProgress() {
  const done = statuses.filter(status => status === 'complete').length;
  const waiting = campTasks().filter(task => !task.isDone).length;
  const side = waiting ? ` · ${waiting} side ${waiting === 1 ? 'quest' : 'quests'} waiting` : '';
- $('progress').textContent = !ready ? 'Loading your map…' : chosen || waiting ? `${chosen} of ${route.length} stops chosen · ${done} done today${side}` : 'Nothing chosen yet. Pick a stop on the map to plan your day.';
+ $('progress').textContent = !ready ? 'Loading your map…' : chosen || waiting ? `${chosen} of ${route.length} stops chosen · ${done} done today${side}` : 'A little courage for today. Pick a stop on the map to begin.';
 }
 function renderPanel() {
  $('panel').hidden = !selected;
  if (!selected) return;
+ const focused = document.activeElement?.dataset.key; // rows are rebuilt below; keep the keyboard where it was
  const role = selected, title = titleFor(role), side = role === 'side';
  $('detail-step').textContent = side ? 'Optional detour' : `Stop ${route.indexOf(role) + 1} of ${route.length}`;
  $('detail-title').textContent = roles[role].label;
@@ -340,14 +390,15 @@ function renderPanel() {
  $('camp').hidden = !side || !campTasks().length;
  $('camp').replaceChildren(...(side ? campTasks().map(campRow) : []));
  renderAction(role);
+ if (focused) $('panel').querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus();
 }
 function renderSteps(steps) {
  const cleared = steps.filter(task => task.isDone).length;
  $('steps-summary').hidden = $('steps').hidden = !steps.length;
- $('steps-summary').textContent = `Path to the boss · ${cleared} of ${steps.length} steps cleared`;
+ $('steps-summary').textContent = `Path to the boss · ${cleared} of ${steps.length} ${steps.length === 1 ? 'step' : 'steps'} cleared`;
  $('steps').replaceChildren(...steps.map(task => {
   const item = document.createElement('li'), button = document.createElement('button');
-  button.className = 'row'; button.dataset.status = taskStatus(task);
+  button.className = 'row'; button.dataset.status = taskStatus(task); button.dataset.key = task.id;
   button.append(markFor(task), titleSpan(task));
   button.setAttribute('aria-label', `${{ complete: 'Done', active: 'Running', chosen: 'Start step' }[button.dataset.status]}: ${task.title}`);
   button.disabled = busy || button.dataset.status !== 'chosen';
@@ -359,10 +410,10 @@ function renderSteps(steps) {
 function campRow(task) {
  const item = document.createElement('li'), start = document.createElement('button'), remove = document.createElement('button');
  item.className = 'camp-item'; item.dataset.status = taskStatus(task);
- start.textContent = { complete: 'Done', active: 'Running', chosen: 'Start' }[item.dataset.status];
+ start.textContent = { complete: 'Done', active: 'Finish', chosen: 'Start' }[item.dataset.status]; start.dataset.key = task.id;
  start.setAttribute('aria-label', `${start.textContent}: ${task.title}`);
- start.disabled = busy || item.dataset.status !== 'chosen';
- start.addEventListener('click', () => run(progress => startTask(task.id, progress)));
+ start.disabled = busy || item.dataset.status === 'complete';
+ start.addEventListener('click', () => run(progress => item.dataset.status === 'active' ? finishTask(task.id, 'Side quest done. A detour well taken.') : startTask(task.id, progress)));
  remove.textContent = '×'; remove.className = 'remove';
  remove.setAttribute('aria-label', `Remove ${task.title} from side quests`);
  remove.disabled = busy;
@@ -377,24 +428,29 @@ function markFor(task) {
  mark.textContent = { complete: '✓', active: '▶', chosen: '○' }[taskStatus(task)];
  return mark;
 }
-function titleSpan(task) { const span = document.createElement('span'); span.className = 'row-title'; span.textContent = task.title; return span; }
+function titleSpan(task) { const span = document.createElement('span'); span.className = 'row-title'; span.textContent = span.title = task.title; return span; }
+/** What the boss's main button does next: take a step, clear it, and finally defeat the boss. */
+function bossMove(boss) {
+ const steps = stepsFor(boss), open = steps.filter(task => !task.isDone), running = open.find(task => task.id === currentId);
+ if (boss.isDone) return { label: 'Boss defeated ✓', hint: 'Choose a new challenge whenever you are ready.' };
+ if (running) return { label: 'Clear this step', hint: `“${running.title}” is under way. Clear it here once the work is done.`, go: () => finishTask(running.id, open.length > 1 ? `Step cleared. ${open.length - 1} to go.` : 'Last step cleared. The boss is all yours.') };
+ if (open.length) return { label: 'Take the next step', hint: 'One step at a time. You do not have to finish today.', go: progress => startTask(open[0].id, progress) };
+ if (boss.subTaskIds?.length) return { label: 'Defeat the boss', hint: 'Every step is cleared. Defeating the boss marks it done in Super Productivity.', go: () => finishTask(boss.id) };
+ if (boss.id === currentId) return { label: 'Defeat the boss', hint: 'The task timer is running. Come back and defeat the boss once the work is done; that marks the task done.', go: () => finishTask(boss.id) };
+ return { label: roles.boss.action, hint: 'You do not have to finish today. Give it subtasks in Super Productivity and they become steps on the way.', go: progress => startTask(boss.id, progress) };
+}
 function renderAction(role) {
  const status = statusFor(role), boss = current(state.boss), action = $('act');
- const cleared = role === 'boss' && boss?.subTaskIds?.length && !stepsFor(boss).some(task => !task.isDone);
+ const move = role === 'boss' && boss && bossMove(boss);
  action.hidden = role === 'side' || !titleFor(role);
- action.textContent = status === 'complete' ? (role === 'boss' ? 'Boss defeated ✓' : 'Done for today ✓') : status === 'active' ? '▶ Adventuring now' : cleared ? 'Defeat the boss' : role === 'boss' && boss?.subTaskIds?.length ? 'Take the next step' : roles[role].action;
+ action.textContent = move ? move.label : status === 'complete' ? 'Done for today ✓' : roles[role].action;
  action.dataset.state = status;
- action.disabled = !ready || busy || status === 'complete' || status === 'active';
- if (role === 'boss' && boss) $('detail-hint').textContent = bossHint(boss, status, cleared);
- const attempts = state.attempts[state.boss] || 0;
- $('attempts').hidden = role !== 'boss' || !boss;
- $('attempts').textContent = boss?.isDone ? 'Victory. You showed up.' : `${attempts} ${attempts === 1 ? 'attempt' : 'attempts'} · ${attempts ? 'Still standing' : 'A fresh start'}`;
-}
-function bossHint(boss, status, cleared) {
- if (status === 'complete') return 'Boss defeated. Choose a new challenge whenever you are ready.';
- if (cleared) return 'Every step is cleared. Defeating the boss marks it done in Super Productivity.';
- if (boss.subTaskIds?.length) return 'One step at a time. You do not have to finish today.';
- return 'You do not have to finish today. Give it subtasks in Super Productivity and they become steps on the way.';
+ action.disabled = !ready || busy || status === 'complete';
+ if (move) $('detail-hint').textContent = move.hint;
+ if (role === 'recovery' && currentId && status === 'chosen') $('detail-hint').textContent = 'Rest is part of the adventure. Taking a breather stops your task timer.';
+ const attempts = state.attempts[state.boss] || 0, count = `${attempts} ${attempts === 1 ? 'attempt' : 'attempts'}`;
+ $('attempts').hidden = !move;
+ $('attempts').textContent = boss?.isDone ? 'Victory. You showed up.' : status === 'active' ? `▶ Adventuring now · ${count}` : `${count} · ${attempts ? 'Still standing' : 'A fresh start'}`;
 }
 function select(role) {
  if (!ready) return;
@@ -418,41 +474,50 @@ function normalize(raw) {
   if (!(raw.version >= 2) && next[role] === legacyDefaults[role]) next[role] = null;
  }
  next.attempts = Object.fromEntries(Object.entries(raw.attempts || {}).filter(([, value]) => Number.isSafeInteger(value) && value >= 0));
- next.rituals = Object.fromEntries(Object.entries(raw.rituals || {}).filter(([key, value]) => ['buff', 'recovery'].includes(key) && typeof value === 'string'));
+ // Before v0.4, check-in days were stored without leading zeros.
+ next.rituals = Object.fromEntries(Object.entries(raw.rituals || {}).filter(([key, value]) => ['buff', 'recovery'].includes(key) && typeof value === 'string').map(([key, value]) => [key, value.replace(/-(\d)(?=-|$)/g, '-0$1')]));
  return next;
 }
 async function save(next) {
- // Drop side quests that were finished on an earlier day, so the stash does not grow forever.
- next = { ...next, side: next.side.filter(id => !expired(byId(id))) };
+ // Drop side quests finished on an earlier day and attempts at tasks that are gone, so the saved map does not grow forever.
+ next = { ...next, side: next.side.filter(id => !expired(byId(id))), attempts: Object.fromEntries(Object.entries(next.attempts).filter(([id]) => byId(id))) };
  await api.persistDataSynced(JSON.stringify(next)); state = next;
 }
 async function fetchTasks() {
- const fresh = await api.getTasks();
+ const [fresh, context] = await Promise.all([api.getTasks(), api.getDayContext?.()]);
  if (!Array.isArray(fresh)) throw new Error('Tasks unavailable');
- tasks = fresh;
+ tasks = fresh; dayOffset = context?.startOfNextDayDiffMs || 0; today = context?.todayStr || dayOf(Date.now());
 }
+async function fetchState() {
+ const before = state, saved = await api.loadSyncedData();
+ if (state !== before) { stateStale = again = true; return; } // a choice was saved meanwhile; load that instead
+ if (!saved) return;
+ try { state = normalize(JSON.parse(saved)); }
+ catch (error) { console.error('Daily Quest: unreadable saved map', error); if (!ready) notify('Your saved map could not be read, so this one starts fresh. Your tasks are fine.', true); }
+}
+let reading = false, again = false, stateStale = true, retryTimer = null;
+/** Catches up with Super Productivity in the background, without blocking the map or taking the keyboard away. */
 async function refresh() {
- if (busy) return;
- busy = true; render();
+ if (busy || reading) { again = true; return; }
+ reading = true; clearTimeout(retryTimer);
  try {
   if (!api) throw new Error('Plugin bridge unavailable');
-  if (!ready) {
-   const saved = await api.loadSyncedData();
-   if (saved) state = normalize(JSON.parse(saved));
-  }
-  const recovering = !ready;
-  await fetchTasks(); ready = true;
-  if (recovering) notify('');
+  if (stateStale) { stateStale = false; try { await fetchState(); } catch (error) { stateStale = true; throw error; } }
+  await fetchTasks();
+  if (!ready && $('status').dataset.retrying) { delete $('status').dataset.retrying; notify(''); }
+  ready = true;
  } catch (error) {
-  notify('Could not load your quest. Reopen Daily Quest to try again.');
   console.error('Daily Quest load failed', error);
- } finally { settle(); }
+  if (!ready) { $('status').dataset.retrying = '1'; notify('Could not load your quest. Trying again…', true); }
+  retryTimer = setTimeout(refresh, 5000);
+ }
+ reading = false;
+ if (!busy && picture() !== drawn) render();
+ catchUp();
 }
-// Ends busy work; a task change reported meanwhile is loaded now.
-function settle() {
- busy = false; render();
- if (stale && ready) { stale = false; refresh(); }
-}
+/** Loads a change that was reported while something else was going on. */
+function catchUp() { if (again && !busy && !reading) { again = false; refresh(); } }
+function settle() { busy = false; render(); catchUp(); }
 
 // Task picker: a searchable combobox. Today's tasks and the current choice come first.
 function candidates() {
@@ -460,18 +525,17 @@ function candidates() {
  // The boss may have subtasks (they become its steps); side quests must be startable on their own.
  const taken = new Set(selected === 'boss' ? state.side : [state.boss, ...(boss?.subTaskIds || []), ...state.side]);
  // Overdue tasks also show in the app's Today list, so they rank with today's.
- const today = dueToday();
- const rank = task => task.id === state[selected] ? 0 : task.dueDay && task.dueDay <= today ? 1 : 2;
+ const rank = task => task.id === state[selected] ? 0 : dueOf(task) && dueOf(task) <= today ? 1 : 2;
  return tasks.filter(task => !task.isDone && !taken.has(task.id) && (selected === 'boss' || !task.subTaskIds?.length))
   .map((task, index) => ({ task, index })).sort((a, b) => rank(a.task) - rank(b.task) || a.index - b.index).map(entry => entry.task);
 }
 function metaFor(task) {
- const today = dueToday(), parent = task.parentId && byId(task.parentId);
+ const due = dueOf(task), parent = task.parentId && byId(task.parentId);
  const minutes = Math.round((task.timeEstimate || 0) / 60000), steps = task.subTaskIds?.length;
  return [
   task.id === currentId && 'Running now',
   task.id === state[selected] && 'Current choice',
-  task.dueDay && (task.dueDay === today ? 'Today' : task.dueDay < today && 'Overdue'),
+  due && (due === today ? 'Today' : due < today && 'Overdue'),
   steps && `${steps} ${steps === 1 ? 'step' : 'steps'}`,
   parent && `Subtask of ${parent.title}`,
   minutes && `~${minutes >= 60 ? `${Math.floor(minutes / 60)}h${minutes % 60 ? ` ${minutes % 60}m` : ''}` : `${minutes}m`}`
@@ -542,6 +606,7 @@ async function openPicker() {
   $('save').hidden = taskMode;
   $('save').textContent = `Save ${roles[selected].label.toLowerCase()}`;
   $('ritual').required = !taskMode;
+  $('ritual-note').textContent = selected === 'buff' ? 'Checking this off leaves your task timer running.' : 'Checking this off stops a running task timer.';
   $('ritual').placeholder = selected === 'buff' ? 'What helps you get started?' : 'What helps you recharge?';
   $('ritual').value = taskMode ? '' : state[selected] || '';
   $('suggestions').replaceChildren(...(suggestions[selected] || []).map(suggestion => {
@@ -556,7 +621,7 @@ async function openPicker() {
   $('picker-error').textContent = '';
   $('picker').showModal();
   (taskMode ? $('task-search').hidden ? $('cancel') : $('task-search') : $('ritual')).focus();
- } catch (error) { notify('Could not load tasks. Please try again.'); }
+ } catch (error) { notify('Could not load tasks. Please try again.', true); }
  finally { settle(); }
 }
 function updateSuggestions() {
@@ -599,64 +664,138 @@ $('choice').addEventListener('click', openPicker);
 $('act').addEventListener('click', () => {
  const role = selected;
  run(async progress => {
-  if (role === 'boss') return faceBoss(progress);
-  await save({ ...state, rituals: { ...state.rituals, [role]: day() } });
-  notify(roles[role].cheer);
+  if (role === 'boss') {
+   const promised = $('act').textContent;
+   await fetchTasks();
+   const boss = current(state.boss), move = boss && bossMove(boss);
+   if (!move) return gone();
+   // The button may be older than the last change; it must never do more than it says.
+   return move.label === promised ? move.go?.(progress) : notify('Your quest changed in the meantime. Have another look.');
+  }
+  const running = currentId;
+  if (role === 'recovery') { await api.stopTracking(); currentId = null; }
+  await save({ ...state, rituals: { ...state.rituals, [role]: today } });
+  notify((role === 'recovery' && running ? 'Timer stopped. ' : '') + roles[role].cheer);
  });
 });
 
 // Shared busy/error handling for anything that changes tasks or saved state from the card.
 async function run(work) {
  if (!ready || busy) return;
+ const key = document.activeElement?.dataset.key;
  busy = true; render();
  const progress = { started: false };
  try { await work(progress); }
- catch (error) { notify(progress.started ? 'Task started, but the attempt could not be saved.' : 'That did not work. Please try again.'); }
+ catch (error) { console.error('Daily Quest action failed', error); notify(progress.started ? 'Task started, but the attempt could not be saved.' : 'That did not work. Please try again.', true); }
  finally {
   settle();
-  // Rows are rebuilt on render, so keep keyboard focus inside the card.
-  if (selected && !$('panel').contains(document.activeElement)) $('detail-title').focus();
+  // Buttons were disabled and rows rebuilt meanwhile, so put the keyboard back where it was, or at least in the card.
+  if (selected && !$('panel').contains(document.activeElement)) ((key && $('panel').querySelector(`[data-key="${CSS.escape(key)}"]:enabled`)) || $('detail-title')).focus();
  }
 }
-async function faceBoss(progress) {
- await fetchTasks();
- const boss = current(state.boss), next = stepsFor(boss).find(task => !task.isDone);
- if (boss && !boss.isDone && boss.subTaskIds?.length && !next) {
-  await api.updateTask(boss.id, { isDone: true });
-  await fetchTasks();
-  notify(demo ? 'Demo: victory! No real task was changed.' : 'Victory! The boss is marked done.');
-  return;
- }
- await startTask(next?.id || state.boss, progress);
-}
+function gone() { notify('This task is no longer available. Choose another quest.', true); }
 async function startTask(id, progress) {
  await fetchTasks();
  const task = byId(id);
- if (!task || task.isDone || task.subTaskIds?.length) { notify('This task is no longer available. Choose another quest.'); return; }
+ if (!task || task.isDone) return gone();
+ if (task.subTaskIds?.length) return notify('This quest has steps now. Start one from your task list, or make it the final boss.', true);
  if (currentId === task.id) return;
- await api.dispatchAction({ type: '[Task] SetCurrentTask', id: task.id });
+ await api.startTracking(task.id);
  progress.started = true; currentId = task.id;
  const forBoss = Boolean(state.boss) && (task.id === state.boss || task.parentId === state.boss);
  if (forBoss) await save({ ...state, attempts: { ...state.attempts, [state.boss]: (state.attempts[state.boss] || 0) + 1 } });
  notify(demo ? 'Demo: your adventure has begun. No real task was changed.' : forBoss ? 'Your adventure has begun. The task timer is running.' : 'Side quest started. The task timer is running.');
 }
+/** Marks a task done in Super Productivity. Defeating the boss needs no message here: celebrate() brings its own. */
+async function finishTask(id, message) {
+ await fetchTasks();
+ const task = byId(id);
+ if (!task) return gone();
+ if (!task.isDone) { await api.updateTask(id, { isDone: true }); await fetchTasks(); }
+ if (message) notify(message);
+}
 
-// Trails follow the real stop positions, so they survive resizing and layout switches.
+// Trails and land follow the real stop positions, so they survive resizing and layout switches.
 const map = document.querySelector('.map');
 const trails = document.querySelector('.trails');
 const maxWaypoints = 6;
-function centerOf(role) {
- const bounds = map.getBoundingClientRect(), orb = $('node-' + role).querySelector('.orb').getBoundingClientRect();
- return { x: orb.x - bounds.x + orb.width / 2, y: orb.y - bounds.y + orb.height / 2 };
+const bridgeAt = .6; // where the trail to Recovery crosses the river
+/** An element's box in map coordinates. */
+function boxOf(element) {
+ const bounds = map.getBoundingClientRect(), rect = element.getBoundingClientRect();
+ return { left: rect.left - bounds.x, top: rect.top - bounds.y, right: rect.right - bounds.x, bottom: rect.bottom - bounds.y };
 }
+function centerOf(role) { const orb = boxOf($('node-' + role).querySelector('.orb')); return { x: (orb.left + orb.right) / 2, y: (orb.top + orb.bottom) / 2 }; }
 // A gently bent quadratic curve from a to b; bend is the sideways offset relative to its length.
 function curve(a, b, bend) {
  const c = { x: (a.x + b.x) / 2 - (b.y - a.y) * bend, y: (a.y + b.y) / 2 + (b.x - a.x) * bend };
  return t => ({ x: (1 - t) ** 2 * a.x + 2 * (1 - t) * t * c.x + t * t * b.x, y: (1 - t) ** 2 * a.y + 2 * (1 - t) * t * c.y + t * t * b.y });
 }
-function trailPath(point, from, to, attributes) {
- const points = Array.from({ length: 17 }, (_, i) => point(from + (to - from) * i / 16));
- return `<path ${attributes} d="M${points.map(p => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' L')}" fill="none" stroke="currentColor" stroke-linecap="round"/>`;
+/** The three trails as curves: buff to boss, boss to recovery, and the detour to the side quests. */
+function routes() {
+ const main = curve(centerOf('buff'), centerOf('boss'), .16);
+ return { main, last: curve(centerOf('boss'), centerOf('recovery'), -.18), branch: curve(main(.16), centerOf('side'), .1) };
+}
+const sample = (point, from, to, count = 16) => Array.from({ length: count + 1 }, (_, i) => point(from + (to - from) * i / count));
+const pathOf = points => `M${points.map(p => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L')}`;
+const lengthOf = points => points.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - points[i].x, p.y - points[i].y), 0);
+function trailPath(points, attributes) { return `<path ${attributes} d="${pathOf(points)}" fill="none" stroke="currentColor" stroke-linecap="round"/>`; }
+
+/** Draws the land around the stops and trails: the river always gets its bridge, and no tree grows through a label. */
+function drawLandscape() {
+ const { width, height } = map.getBoundingClientRect(), { main, last, branch } = routes();
+ if (!width) return;
+ let seed = 11; // fixed, so it is the same land on every visit
+ const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+ const trail = [main, last, branch].flatMap(point => sample(point, 0, 1, 32));
+ const stopBoxes = [...map.querySelectorAll('.stops li')].map(boxOf);
+ // The river crosses the trail to Recovery at a right angle, and wanders off the map on both sides.
+ const crossing = last(bridgeAt), [before, after] = sample(last, bridgeAt - .02, bridgeAt + .02, 1), step = Math.hypot(after.x - before.x, after.y - before.y);
+ const along = { x: (after.x - before.x) / step, y: (after.y - before.y) / step };
+ const meander = bend => Array.from({ length: 101 }, (_, i) => {
+  const distance = (i - 50) * 16, sway = Math.sin(distance / 62) * Math.min(1, Math.abs(distance) / 110) * bend;
+  return { x: crossing.x + along.y * distance + along.x * sway, y: crossing.y - along.x * distance + along.y * sway };
+ });
+ const roomBeside = points => Math.min(...stopBoxes.flatMap(box => points.map(p => Math.hypot(Math.max(box.left - p.x, 0, p.x - box.right), Math.max(box.top - p.y, 0, p.y - box.bottom)))));
+ const courses = [30, -30, 16, -16, 45, -45].map(meander).map(points => ({ points, room: roomBeside(points) }));
+ const river = (courses.find(course => course.room > 24) || courses.sort((a, b) => b.room - a.room)[0]).points;
+ const awayFrom = (points, x, y, gap) => points.every(p => Math.hypot(p.x - x, p.y - y) > gap);
+ const free = (x, y, gap) => x > gap / 2 && x < width - gap / 2 && y > gap && y < height - 6 && awayFrom(trail, x, y, gap) && awayFrom(river, x, y, gap + 14)
+  && stopBoxes.every(box => x < box.left - gap || x > box.right + gap || y < box.top - 10 || y > box.bottom + gap + 26); // x and y are where a tree stands; it grows upwards
+ const place = (id, x, y, scale = 1) => `<use href="#${id}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${scale.toFixed(2)})"/>`;
+ // Mountains rise behind the boss.
+ const boss = centerOf('boss'), size = Math.max(.62, Math.min(1, width / 1050));
+ const peaks = [[-52, 14, 1.1], [62, 10, .92], [-138, 20, .7], [142, 22, .74], [-206, 28, .46], [208, 30, .5]]
+  .map(([dx, dy, scale]) => ({ x: boss.x + dx * size, y: boss.y + dy * size, scale: scale * size }))
+  .filter(peak => peak.x > -40 && peak.x < width + 40 && awayFrom(river, peak.x, peak.y - 10, 70 * peak.scale + 12));
+ const onPeak = (x, y) => peaks.some(peak => y < peak.y + 14 && y > peak.y - 128 * peak.scale && Math.abs(x - peak.x) < 96 * peak.scale);
+ // A home to set out from and a camp to arrive at, on whichever side of their stop has room.
+ const beside = (role, id) => {
+  const { x, y } = centerOf(role), spot = [[-1, 1], [1, 1], [-1, -1.6], [1, -1.6]].map(([dx, dy]) => [x + dx * 60, y + dy * 16]).find(([left, top]) => awayFrom(trail, left, top - 12, 24) && awayFrom(river, left, top - 12, 34) && left > 22 && left < width - 22);
+  return spot ? { id, x: spot[0], y: spot[1] } : null;
+ };
+ const places = [beside('buff', 'home'), beside('recovery', 'tent')].filter(Boolean);
+ const corner = [[44, height - 44], [width - 44, height - 44], [width - 44, 44], [44, 44]].find(([x, y]) => free(x, y, 36) && !onPeak(x, y));
+ // Trees gather in woods; the clearings between them get a hill or a tuft of grass now and then.
+ let woods = [];
+ const clearings = [];
+ for (let y = 30; y < height; y += 21) for (let x = 14; x < width; x += 27) {
+  const spot = { x: x + random() * 18 - 9, y: y + random() * 14 - 7, luck: random() };
+  const wooded = Math.sin(spot.x / 88 + 2.1) * Math.cos(spot.y / 74 + .6) + Math.sin((spot.x - spot.y) / 160 + .8) * .6;
+  if (!free(spot.x, spot.y, 20) || onPeak(spot.x, spot.y) || !awayFrom(places, spot.x, spot.y, 36) || corner && Math.hypot(corner[0] - spot.x, corner[1] - spot.y) < 72) continue;
+  if (wooded > .42) woods.push(spot);
+  else if (wooded < .1 && spot.luck < .1 && awayFrom(clearings, spot.x, spot.y, 62) && awayFrom(trail, spot.x, spot.y, 38)) clearings.push(spot);
+ }
+ woods = woods.filter(tree => woods.filter(other => Math.hypot(other.x - tree.x, other.y - tree.y) < 58).length > 3); // a lone tree is no wood
+ const plants = [...clearings.map(spot => place(spot.luck < .045 ? 'hill' : 'grass', spot.x, spot.y)), ...woods.filter(tree => tree.luck < .8).map(tree => place(tree.luck < .22 ? 'oak' : 'pine', tree.x, tree.y, .72 + tree.luck * .4))];
+ const angle = Math.atan2(along.y, along.x) * 180 / Math.PI;
+ $('scenery').innerHTML = [
+  `<g class="land">${woods.map(({ x, y }) => `<circle cx="${x.toFixed(1)}" cy="${(y - 6).toFixed(1)}" r="42"/>`).join('')}</g>`,
+  `<g fill="none"><path class="bank" stroke-width="34" d="${pathOf(river)}"/><path class="water" stroke-width="27" d="${pathOf(river)}"/><path class="ripple" stroke-width="2" stroke-dasharray="16 34 8 46" d="${pathOf(river)}"/></g>`,
+  peaks.sort((a, b) => a.y - b.y).map(peak => place('mountain', peak.x, peak.y, peak.scale)).join(''),
+  plants.join(''), places.map(p => place(p.id, p.x, p.y)).join(''), corner ? place('compass', ...corner, .8) : '',
+  `<g transform="translate(${crossing.x.toFixed(1)} ${crossing.y.toFixed(1)}) rotate(${angle.toFixed(1)})" stroke-width="1.6"><path class="deck" d="M-25-10H25V10H-25Z"/><path class="ink" d="M-17-10V10M-8.5-10V10M0-10V10M8.5-10V10M17-10V10M-28-12.5H28M-28 12.5H28" fill="none"/></g>`
+ ].join('');
 }
 // Long step lists show a window around the next open step; the card lists all of them.
 function visibleSteps() {
@@ -666,17 +805,16 @@ function visibleSteps() {
  return steps.slice(start, start + maxWaypoints);
 }
 function drawTrails() {
- const bounds = map.getBoundingClientRect();
- const main = curve(centerOf('buff'), centerOf('boss'), .16), last = curve(centerOf('boss'), centerOf('recovery'), -.18);
+ const bounds = map.getBoundingClientRect(), { main, last, branch } = routes();
  const steps = visibleSteps(), nextOpen = steps.find(task => !task.isDone);
  const ts = [0, ...steps.map((_, i) => .22 + .56 * (i + 1) / (steps.length + 1)), 1];
  const doneFrom = [statusFor('buff') === 'complete', ...steps.map(task => task.isDone)];
  const dotted = 'stroke-width="3" stroke-dasharray="2 9"';
  trails.setAttribute('viewBox', `0 0 ${bounds.width} ${bounds.height}`);
  trails.innerHTML = [
-  ...ts.slice(1).map((t, i) => trailPath(main, ts[i], t, `${doneFrom[i] ? 'class="done" ' : ''}${dotted}`)),
-  trailPath(last, 0, 1, `${statusFor('boss') === 'complete' ? 'class="done" ' : ''}${dotted}`),
-  trailPath(curve(main(.16), centerOf('side'), .1), 0, 1, 'class="branch" stroke-width="2" stroke-dasharray="1 7"')
+  ...ts.slice(1).map((t, i) => trailPath(sample(main, ts[i], t), `${doneFrom[i] ? 'class="done" ' : ''}${dotted}`)),
+  trailPath(sample(last, 0, 1), `${statusFor('boss') === 'complete' ? 'class="done" ' : ''}${dotted}`),
+  trailPath(sample(branch, 0, 1), 'class="branch" stroke-width="2" stroke-dasharray="1 7"')
  ].join('');
  $('waypoints').replaceChildren(...steps.map((task, i) => {
   const dot = document.createElement('span'), point = main(ts[i + 1]);
@@ -685,7 +823,25 @@ function drawTrails() {
   dot.style.left = point.x + 'px'; dot.style.top = point.y + 'px';
   return dot;
  }));
+ // The adventurer stands at the furthest thing reached today: a step, the boss, or the campfire.
+ const reached = steps.findLastIndex(task => task.isDone || task.id === currentId);
+ placeHero(main, last, statusFor('recovery') === 'complete' ? { at: 2, back: true } : statusFor('boss') === 'complete' ? { at: 1 }
+  : reached >= 0 ? { at: ts[reached + 1], exact: true } : statusFor('boss') === 'active' ? { at: 1, back: true } : { at: statusFor('buff') === 'complete' ? .14 : 0 });
  placeCard();
+}
+/** Moves the adventurer to a point of the route (0 buff, 1 boss, 2 recovery), stepping aside for stops and their labels. */
+function placeHero(main, last, { at, back = false, exact = false }) {
+ const route = [...sample(main, 0, 1, 50), ...sample(last, 0, 1, 50).slice(1)], blocked = [...map.querySelectorAll('.orb, .stop-label')].filter(element => !element.closest('.panel')).map(boxOf);
+ const clear = p => blocked.every(box => p.x + 15 < box.left || p.x - 15 > box.right || p.y + 4 < box.top || p.y - 38 > box.bottom);
+ let index = Math.round(at * 50);
+ while (!exact && route[index] && !clear(route[index])) index += back ? -1 : 1;
+ const hero = map.querySelector('.hero');
+ hero.dataset.walking = String(statusFor('boss') === 'active');
+ // At a step they stand next to the trail, so the step stays visible: above a level trail, beside a steep one.
+ const [from, to] = [route[index - 1], route[index]], steep = exact && Math.abs(to.y - from.y) > Math.abs(to.x - from.x);
+ hero.style.translate = steep ? '-20px 6px' : exact ? '0 -9px' : '';
+ hero.style.offsetPath = `path("${pathOf(route)}")`;
+ hero.style.offsetDistance = `${(route[index] ? lengthOf(route.slice(0, index + 1)) : 0).toFixed(1)}px`;
 }
 // Of the spots around the stop, use the one that hides the fewest other stops and waypoints.
 // Ties go to the side facing away from the incoming trail, then below, then above.
@@ -693,8 +849,7 @@ function placeCard() {
  const panel = $('panel');
  if (!selected) return;
  const gap = 12, box = map.getBoundingClientRect(), node = $('node-' + selected);
- const rel = rect => ({ left: rect.left - box.x, top: rect.top - box.y, right: rect.right - box.x, bottom: rect.bottom - box.y });
- const stop = rel(node.getBoundingClientRect()), orb = rel(node.querySelector('.orb').getBoundingClientRect());
+ const stop = boxOf(node), orb = boxOf(node.querySelector('.orb'));
  const width = Math.min(320, box.width - gap * 2);
  panel.style.width = width + 'px';
  const height = panel.offsetHeight, centerX = (orb.left + orb.right) / 2, centerY = (orb.top + orb.bottom) / 2;
@@ -704,26 +859,33 @@ function placeCard() {
  const from = centerOf({ buff: 'boss', boss: 'buff', recovery: 'boss', side: 'buff' }[selected]);
  const spots = [...(from.x < centerX ? [right, left] : [left, right]), { x: middleX, y: stop.bottom + gap }, { x: middleX, y: orb.top - gap - height }]
   .filter(spot => spot.x >= gap - 1 && spot.x + width <= box.width - gap + 1 && spot.y >= gap - 1);
- const obstacles = [...map.querySelectorAll('.stop, .waypoint')].filter(other => other !== node).map(other => rel(other.getBoundingClientRect()));
+ const obstacles = [...map.querySelectorAll('.stop, .waypoint')].filter(other => other !== node).map(boxOf);
  // Hanging past the bottom of the map is allowed, but costs a little.
  const cost = spot => obstacles.filter(o => o.left < spot.x + width && o.right > spot.x && o.top < spot.y + height && o.bottom > spot.y).length + (spot.y + height > box.height ? .5 : 0);
  const best = spots.reduce((a, b) => cost(b) < cost(a) ? b : a);
  panel.style.left = best.x + 'px'; panel.style.top = best.y + 'px';
 }
-new ResizeObserver(drawTrails).observe(map);
+// The stops count too: their labels change size once the app's font has loaded.
+const resized = new ResizeObserver(() => { drawLandscape(); drawTrails(); });
+for (const element of [map, ...map.querySelectorAll('.stops li')]) resized.observe(element);
 $('waypoints').addEventListener('click', event => { if (event.target.closest('.waypoint') && selected !== 'boss') select('boss'); });
 // composedPath keeps the original ancestors even when a click re-renders (and detaches) its target.
 map.addEventListener('click', event => { if (selected && !event.composedPath().some(node => node instanceof Element && node.matches('.panel, .stop, .waypoint'))) closeDetail(); });
 
 refresh();
 if (api?.registerHook) {
- for (const hook of ['taskComplete', 'taskUpdate', 'taskDelete', 'currentTaskChange']) {
-  Promise.resolve(api.registerHook(hook, (payload) => {
-   if (hook === 'currentTaskChange') { currentId = payload?.current?.id || null; render(); }
-   // A change during other work is remembered and loaded once that work is done.
-   if (busy) stale = true; else refresh();
-  })).catch(() => notify('Live updates unavailable. Reopen Daily Quest to see task changes.'));
- }
+ let heard = false; // a change reported meanwhile is newer than plugin.js's answer
+ const listen = (hook, react) => Promise.resolve(api.registerHook(hook, react)).catch(() => notify('Live updates unavailable. Reopen Daily Quest to see task changes.', true));
+ listen('currentTaskChange', payload => { heard = true; currentId = payload?.current?.id || null; render(); refresh(); });
+ listen('dataChanged', refresh);
+ listen('dayChange', refresh);
+ listen('persistedDataChanged', () => { stateStale = true; refresh(); }); // the map changed on another device
+ // The API reports changes of the running task but not the running task itself; plugin.js keeps track of it.
+ window.addEventListener('message', event => {
+  if (event.source !== window.parent || event.data?.type !== 'PLUGIN_MESSAGE_RESPONSE' || event.data.messageId !== 'running-task' || heard) return;
+  currentId = event.data.result || null; render();
+ });
+ window.parent.postMessage({ type: 'PLUGIN_MESSAGE', messageId: 'running-task', message: 'running-task' }, '*');
 }
 </script>
 </body>
