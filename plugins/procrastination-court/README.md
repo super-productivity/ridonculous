@@ -41,7 +41,7 @@ To install it in Super Productivity, open **Settings → Plugins → Community**
 python3 -m zipfile -c procrastination-court.zip manifest.json index.html icon.svg
 ```
 
-Then choose **Install from file** on the same page, select the ZIP, confirm, and switch the plugin on. **Cat Court** then has its own entry in the app's menu. There is no build step.
+Then choose **Install from file** on the same page (before 20.4.0: **Choose Plugin File** in **Settings → Plugins**), select the ZIP, confirm, and switch the plugin on. **Cat Court** then has its own entry in the app's menu. There is no build step.
 
 For local development, use the repository's [real-app launcher](../../README.md#test-plugins-in-the-real-app):
 
@@ -56,12 +56,12 @@ node plugins/procrastination-court/tests/browser.cjs                            
 node plugins/procrastination-court/tests/live.cjs /path/to/super-productivity   # real app: three cases
 ```
 
-**Tested with the Super Productivity 20.4.0 web build** (needs 20.0.0 or newer). Checked against the [official plugin guide](https://github.com/super-productivity/super-productivity/blob/master/docs/plugin-development.md) and [API types](https://github.com/super-productivity/super-productivity/blob/master/packages/plugin-api/src/types.ts).
+**Tested with the Super Productivity 20.4.0 and 20.0.0 web builds** (needs 20.0.0 or newer). Checked against the [official plugin guide](https://github.com/super-productivity/super-productivity/blob/master/docs/plugin-development.md) and [API types](https://github.com/super-productivity/super-productivity/blob/master/packages/plugin-api/src/types.ts).
 
 ## What was verified
 
 - **Browser test with a fake app:** order, dates and numbers of the docket, also after midnight; search and keyboard; all rulings with and without subtasks; what the court says about estimates and tracked time; finishing a step or the whole task from the court, in the app, or while the court is closed; "Won't do"; dismissing and reopening; tasks changed or dismissed elsewhere; another device starting a different case; failed and slow reads and writes, unreadable saved data; live changes that keep drafts and the keyboard position; HTML in titles; the cats' conversation, and muting it at once; remembered sound and animation choices; no animation at all when paused or with reduced motion; and at 8 sizes (280–1280 px, very long titles) that everything fits.
-- **Real app 20.4.0:** installs from the ZIP, puts the longest overdue task first, adds a small step (the app then shows the numbers the court announced), starts and finishes steps with the app's own timer, resumes the case after leaving the court, closes it, and keeps a dismissal across a reload. Screenshots checked by eye (not asserted): light, dark, phone size, and the app's Liquid Glass, Glass, Dracula, Cybr and Rainbow themes.
+- **Real app 20.4.0:** installs from the ZIP, puts the longest overdue task first, adds a small step (the app then shows the numbers the court announced), starts and finishes steps with the app's own timer, resumes the case after leaving the court, closes it, and keeps a dismissal across a reload. Screenshots checked by eye (not asserted): light, dark, phone size, and the app's Liquid Glass, Glass, Dracula, Cybr and Rainbow themes. The live test also passes with 20.0.0.
 - **Sound:** the tests check that every sound is audible, never clips and ends in silence, and write them to `procrastination-court-sounds.wav` in the system's temporary directory. Nobody has *listened* to them yet. They were tuned with two audio recognition models, which hear a cat, a purr and a knock on wood. The sneeze is the least convincing of them.
 - **Not verified:** two devices syncing for real, native desktop and mobile apps, Firefox and Safari, screen readers.
 

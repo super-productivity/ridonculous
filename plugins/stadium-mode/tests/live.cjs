@@ -46,7 +46,7 @@ const listen = () => {
     const lastLine = () => page.evaluate(() => window.said.filter(text => /[.!]/.test(text)).at(-1));
 
     // The welcome dialog opens by itself. The slider gives a sample, the button starts the show.
-    const { id } = await app.install(path.resolve(__dirname, '..'));
+    const row = app.pluginRow(await app.install(path.resolve(__dirname, '..')));
     await dialog.getByText('Welcome to Stadium Mode!').waitFor();
     await shot('welcome');
     await slider.fill('60');
@@ -99,12 +99,12 @@ const listen = () => {
     await page.waitForTimeout(500);
     assert.deepEqual([await page.locator('.stm-overlay').count(), await page.evaluate(() => window.said.length)], [0, 0]);
     await app.openPluginSettings();
-    await app.pluginRow(id).locator('button:has(mat-icon:text("settings"))').click();
+    await row.locator('button:has(mat-icon:text("settings"))').click();
     await dialog.getByText('Currently: Mute').waitFor();
     assert.equal(await slider.inputValue(), '60');
     await dialog.getByRole('button', { name: 'System voice' }).click();
     await scene('Now taking the field', 'Stadium Mode');
-    await app.pluginRow(id).getByRole('switch').click();
+    await row.getByRole('switch').click();
     await page.locator('.stm-overlay').waitFor({ state: 'detached' });
     assert.deepEqual([app.errors, errors], [[], []]);
     console.log(`PASS: real app install, welcome dialog with volume, kick off, half time, second half, substitution, goals, delay, red card, full time from the app's data, mute across a reload, gear button, removal on disable. Screenshots in ${os.tmpdir()}`);

@@ -1,5 +1,5 @@
 // Runs a built Super Productivity web app in an isolated browser and installs plugins into it the way a person would.
-// Shared by the launcher (live.cjs) and the plugins' live tests. The steps match the plugin settings of 20.4.0.
+// Shared by the launcher (live.cjs) and the plugins' live tests. Works with the plugin settings of 20.4.0 and the ones before.
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
@@ -53,13 +53,18 @@ async function startApp(appDir, { port = 0, profile = '', timeout = 10000, ...op
   const base = `http://127.0.0.1:${server.address().port}`, page = context.pages()[0] || await context.newPage(), errors = [];
   page.on('pageerror', error => errors.push(error.message));
 
-  /** Opens Settings → Plugins → Community, where installed plugins have their row (see pluginRow). */
+  const upload = page.locator('plugin-management input[type=file][accept=".zip"]');
+  /** Opens Settings → Plugins → Community, where installed plugins have their row. Before 20.4.0 there was just one page. */
   async function openPluginSettings() {
     await page.goto(`${base}/#/config`);
     await page.locator('mat-tab-header .mat-mdc-tab:has(mat-icon:has-text("extension"))').click();
-    await page.locator('plugin-management').getByRole('tab', { name: 'Community' }).click();
+    const community = page.locator('plugin-management').getByRole('tab', { name: 'Community' });
+    await community.or(upload).first().waitFor({ state: 'attached' });
+    if (await community.count()) await community.click();
   }
-  const pluginRow = id => page.locator(`plugin-management .plugin-row[data-plugin-id="${id}"]`);
+  /** A plugin's row in the settings, with its switch and gear. Before 20.4.0 it was a card that only showed the name. */
+  const pluginRow = ({ id, name }) => page.locator(`plugin-management .plugin-row[data-plugin-id="${id}"]`)
+    .or(page.locator('plugin-management mat-card').filter({ has: page.locator('mat-card-title', { hasText: name }) }));
 
   /** Packs a plugin folder, installs the ZIP (again), switches the plugin on, and returns its manifest. */
   async function install(pluginDir) {
@@ -69,14 +74,13 @@ async function startApp(appDir, { port = 0, profile = '', timeout = 10000, ...op
       packPlugin(pluginDir, archive);
       await closeDialogs(); // one the plugin left open (e.g. a welcome prompt) would block the clicks below
       await openPluginSettings();
-      const upload = page.locator('plugin-management input[type=file][accept=".zip"]');
       await upload.setInputFiles(archive);
       // Consent is only automated for the explicitly selected local plugin in this isolated profile.
       await page.locator('dialog-confirm [e2e="confirmBtn"]').click();
       await page.waitForFunction(input => input.value === '', await upload.elementHandle()); // the app clears it once installed
-      const toggle = pluginRow(manifest.id).getByRole('switch');
+      const row = pluginRow(manifest), toggle = row.getByRole('switch');
       if (await toggle.getAttribute('aria-checked') !== 'true') await toggle.click();
-      await pluginRow(manifest.id).locator('[role=switch][aria-checked=true]').waitFor();
+      await row.locator('[role=switch][aria-checked=true]').waitFor();
     } finally { await fs.rm(temp, { recursive: true, force: true }); }
     return manifest;
   }

@@ -10,7 +10,7 @@ Stadium Mode is in Super Productivity's own plugin list: **Settings → Plugins 
 python3 -m zipfile -c stadium-mode.zip manifest.json plugin.js icon.svg
 ```
 
-Then choose **Install from file** on the same page, select `stadium-mode.zip`, confirm, and switch the plugin on. It needs Super Productivity 20.0.0 or newer.
+Then choose **Install from file** on the same page (before 20.4.0: **Choose Plugin File** in **Settings → Plugins**), select `stadium-mode.zip`, confirm, and switch the plugin on. It needs Super Productivity 20.0.0 or newer.
 
 On first start, a dialog asks for the volume and the voice of the announcer:
 
@@ -56,7 +56,7 @@ There are no audio files. The crowd is 40 synthesized people who shout with thei
 
 ## Validation
 
-Tested with **Super Productivity 20.4.0** (web build in headless Chromium).
+Tested with **Super Productivity 20.4.0 and 20.0.0** (web builds in headless Chromium).
 
 ```sh
 npm test                                        # Node.js 22+, nothing to install

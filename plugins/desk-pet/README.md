@@ -48,7 +48,7 @@ To install it in Super Productivity, open **Settings → Plugins → Community**
 python3 -m zipfile -c desk-pet.zip manifest.json plugin.js icon.svg
 ```
 
-Then choose **Install from file** on the same page, select the ZIP, confirm, and switch the plugin on. No build step: the whole plugin is `plugin.js`.
+Then choose **Install from file** on the same page (before 20.4.0: **Choose Plugin File** in **Settings → Plugins**), select the ZIP, confirm, and switch the plugin on. No build step: the whole plugin is `plugin.js`.
 
 For local development, use the repository's [real-app launcher](../../README.md#test-plugins-in-the-real-app):
 
@@ -63,12 +63,12 @@ node plugins/desk-pet/tests/browser.cjs                            # fake API: m
 node plugins/desk-pet/tests/live.cjs /path/to/super-productivity   # real app: install, feeding, settings, light/dark, dragging, hide, disable
 ```
 
-**Tested with the Super Productivity 20.4.0 web build** (needs 20.0.0 or newer). Checked against the [official plugin guide](https://github.com/super-productivity/super-productivity/blob/master/docs/plugin-development.md) and [API types](https://github.com/super-productivity/super-productivity/blob/master/packages/plugin-api/src/types.ts).
+**Tested with the Super Productivity 20.4.0 and 20.0.0 web builds** (needs 20.0.0 or newer). Checked against the [official plugin guide](https://github.com/super-productivity/super-productivity/blob/master/docs/plugin-development.md) and [API types](https://github.com/super-productivity/super-productivity/blob/master/packages/plugin-api/src/types.ts).
 
 ## What was verified
 
-- **Browser test with a fake API:** every mood and threshold, overdue by day and by time, the start-of-next-day offset, Finish Day archiving, tasks archived on another device, restored tasks counted once, snacks by priority, picked habits, broken saved settings, the settings dialog (save, cancel, failed save, changes synced from elsewhere without a fake "Nom nom!"), petting, dragging by mouse and touch, arrow keys, keeping the distance to the edges on resize, staying above the phone button bar, error display and recovery, no pile-up of retries during an outage, the hide button, cleanup on unload, and a second load replacing the first copy.
-- **Real app 20.4.0:** installs from the ZIP, stays on every page, starts hungry, is fed by a task ticked in the normal task list, by a habit ticked in the header, and by a high-priority task worth 2 snacks; settings from the gear and by right-click, kept after a reload; snacks kept after a real Finish Day; dragging remembered across a reload; hide button; removal when disabled. Screenshots checked by eye (not asserted): light, dark, phone size, and the app's Liquid Glass, Glass and Plainspace themes.
+- **Browser test with a fake API:** every mood and threshold, overdue by day and by time, the start-of-next-day offset, Finish Day archiving, tasks archived on another device, restored tasks counted once, snacks by priority, picked habits, broken saved settings, the settings dialog (save, cancel, failed save, changes synced from elsewhere without a fake "Nom nom!"), petting, dragging by mouse and touch, arrow keys, keeping the distance to the edges on resize, staying above the phone button bar, error display and recovery, no pile-up of retries during an outage, the hide button, cleanup on unload, and a second load replacing the first copy, without a second paw button.
+- **Real app 20.4.0:** installs from the ZIP, stays on every page, starts hungry, is fed by a task ticked in the normal task list, by a habit ticked in the header, and by a high-priority task worth 2 snacks; settings from the gear and by right-click, kept after a reload; snacks kept after a real Finish Day; dragging remembered across a reload; hide button; removal when disabled. Screenshots checked by eye (not asserted): light, dark, phone size, and the app's Liquid Glass, Glass and Plainspace themes. The live test also passes with 20.0.0.
 - **Not verified:** two devices syncing for real, days of real sulking, native desktop and mobile apps, Firefox and Safari, screen readers.
 
 ## Known limitations

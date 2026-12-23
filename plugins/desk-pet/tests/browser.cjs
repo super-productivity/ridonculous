@@ -364,7 +364,8 @@ async function reloadHideUnload(browser, errors) {
   await page.evaluate(() => fixture.hooks.dataChanged());
   await page.waitForTimeout(100);
   assert.equal(await page.evaluate(() => fixture.taskReads), readsBeforeTick + 1, 'only the new copy reads');
-  await page.evaluate(() => fixture.buttons[0].onClick()); // the stale copy's header button still works
+  assert.equal(await page.evaluate(() => fixture.buttons.length), 1, 'no second header button');
+  await page.evaluate(() => fixture.buttons[0].onClick()); // the old copy's button hides the new Mochi
   assert.equal(await page.locator('ridonculous-desk-pet').isVisible(), false);
 
   // The header button hides Mochi and remembers it; unloading the plugin removes the overlay.

@@ -187,7 +187,8 @@ function statsParts(s) {
 // The host can load plugin.js again (seen when installing right after startup) without calling onUnload,
 // so a new copy shuts down the previous one instead of stacking a second Mochi on the page.
 const INSTANCE_KEY = '__ridonculousDeskPet';
-window[INSTANCE_KEY]?.dispose();
+const previous = window[INSTANCE_KEY];
+previous?.dispose();
 const ui = createOverlay();
 let shown = null;
 let munchTimer = null;
@@ -337,8 +338,8 @@ function wasHidden() {
   try { return localStorage.getItem(HIDDEN_KEY) === '1'; } catch (error) { console.warn('Desk Pet: could not read hide/show', error); return false; }
 }
 setHidden(wasHidden());
-// The stale copy's header button stays in the toolbar too, so every button toggles whichever Mochi is current.
-PluginAPI.registerHeaderButton({ label: 'Show or hide Mochi', icon: 'pets', onClick: () => window[INSTANCE_KEY]?.toggle() });
+// It toggles whichever Mochi is current. A previous copy that was never unloaded still has its button, and one is enough.
+if (!previous) PluginAPI.registerHeaderButton({ label: 'Show or hide Mochi', icon: 'pets', onClick: () => window[INSTANCE_KEY]?.toggle() });
 
 // --- Settings dialog: from the plugin's settings button in the app, or a right-click on Mochi ---
 const escapeHtml = text => String(text).replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);

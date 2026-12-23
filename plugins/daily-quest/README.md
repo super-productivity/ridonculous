@@ -39,7 +39,7 @@ To install it in Super Productivity, open **Settings → Plugins → Community**
 python3 -m zipfile -c daily-quest.zip manifest.json index.html plugin.js icon.svg
 ```
 
-Then choose **Install from file** on the same page, select the ZIP, confirm, and switch the plugin on. **Daily Quest** then has its own entry in the app's menu. There is no build step.
+Then choose **Install from file** on the same page (before 20.4.0: **Choose Plugin File** in **Settings → Plugins**), select the ZIP, confirm, and switch the plugin on. **Daily Quest** then has its own entry in the app's menu. There is no build step.
 
 For local development, use the repository's [real-app launcher](../../README.md#test-plugins-in-the-real-app):
 
@@ -54,12 +54,12 @@ node plugins/daily-quest/tests/browser.cjs                            # fake app
 node plugins/daily-quest/tests/live.cjs /path/to/super-productivity   # real app: a whole day on the map
 ```
 
-**Tested with the Super Productivity 20.4.0 web build** (needs 20.0.0 or newer). Checked against the [official plugin guide](https://github.com/super-productivity/super-productivity/blob/master/docs/plugin-development.md) and [API types](https://github.com/super-productivity/super-productivity/blob/master/packages/plugin-api/src/types.ts).
+**Tested with the Super Productivity 20.4.0 and 20.0.0 web builds** (needs 20.0.0 or newer). Checked against the [official plugin guide](https://github.com/super-productivity/super-productivity/blob/master/docs/plugin-development.md) and [API types](https://github.com/super-productivity/super-productivity/blob/master/packages/plugin-api/src/types.ts).
 
 ## What was verified
 
 - **Browser test with a fake app and the real `plugin.js`:** the empty start; searching and choosing by keyboard; rituals, custom text and safe rendering of it; the whole boss loop with and without subtasks; attempts; side quests; the break stopping the timer; days that start after midnight; tasks planned by time; quests finished on earlier days; saved data from v0.1 to v0.3; live changes that neither rebuild the card nor steal the keyboard; changes from another device; "Won't do"; failed loading, saving and starting; unreadable saved data; and at 15 sizes (240–1440 px, long titles) that stops, card and picker fit, that nothing grows through a stop, and that the trail crosses the river on a bridge; and that everything stays solid in themes with see-through colours.
-- **Real app 20.4.0:** installs from the ZIP, takes a boss with steps from the first step to victory with the app's own timer, still knows the running task after leaving the map, stops the timer for a break, finishes a side quest with a planned time, and keeps the day after a reload. Screenshots checked by eye (not asserted): light, dark, phone size, and the app's Liquid Glass, Glass, Dracula, Cybr, Plainspace, Rainbow, Velvet and Arc themes.
+- **Real app 20.4.0:** installs from the ZIP, takes a boss with steps from the first step to victory with the app's own timer, still knows the running task after leaving the map, stops the timer for a break, finishes a side quest with a planned time, and keeps the day after a reload. Screenshots checked by eye (not asserted): light, dark, phone size, and the app's Liquid Glass, Glass, Dracula, Cybr, Plainspace, Rainbow, Velvet and Arc themes. The live test also passes with 20.0.0.
 - **Not verified:** two devices syncing for real, native desktop and mobile apps, Firefox and Safari, screen readers.
 
 ## Known limitations
