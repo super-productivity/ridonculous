@@ -91,8 +91,8 @@ body { background:var(--bg, #f8f8f7); color:var(--ink); font-family:var(--font-p
 /* The receipt is a printed object, so like the presents it keeps its own paper colour in every theme. */
 .receipt-view { background:color-mix(in srgb, var(--ink) 7%, var(--surface)); padding:26px 16px 24px; display:flex; flex-direction:column; align-items:center; }
 .printer { width:min(100%, 372px); height:14px; border-radius:7px; background:var(--outline); position:relative; z-index:1; }
-.feed { width:min(100%, 340px); margin-top:-7px; overflow:hidden; padding:0 0 14px; }
-.receipt { background:var(--cream); color:var(--outline); padding:30px 22px 18px; font-family:var(--font-mono-stack, ui-monospace, Consolas, monospace); font-size:13px; line-height:1.5; position:relative; }
+.feed { width:min(100%, 360px); margin-top:-7px; overflow:hidden; padding:0 10px 18px; }
+.receipt { background:var(--cream); color:var(--outline); padding:30px 22px 18px; font-family:var(--font-mono-stack, ui-monospace, Consolas, monospace); font-size:13px; line-height:1.5; position:relative; filter:drop-shadow(0 2px 4px #0004); }
 .receipt::after { content:''; position:absolute; left:0; right:0; top:100%; height:8px; background:linear-gradient(135deg, var(--cream) 50%, transparent 50%) 0 0 / 12px 8px, linear-gradient(225deg, var(--cream) 50%, transparent 50%) 0 0 / 12px 8px; }
 .play .receipt { animation:print 2.6s steps(26) backwards; }
 .receipt h2 { margin:0; text-align:center; color:inherit; font-size:20px; font-weight:700; letter-spacing:.02em; }
@@ -121,7 +121,7 @@ body { background:var(--bg, #f8f8f7); color:var(--ink); font-family:var(--font-p
 @keyframes scrap { from { opacity:0; transform:translate(0, 0); } 10% { opacity:1; } 45% { transform:translate(calc(var(--x) * .6), var(--y)) rotate(90deg); } }
 @keyframes nose { from { transform:scaleX(.15); } }
 @keyframes arrive { from { opacity:0; transform:translateY(8px); } }
-@keyframes arrive-clickable { from { opacity:0; visibility:hidden; } }
+@keyframes arrive-clickable { from { opacity:0; pointer-events:none; } }
 @keyframes land { from { opacity:0; transform:scale(.6); } }
 @keyframes grow { from { width:0; } }
 @keyframes print { from { transform:translateY(-101%); } }
@@ -235,6 +235,7 @@ const groupBy = (items, key) => {
 };
 /** Super Productivity marks "Won't do" as done; it only counts while it matches the finish time. */
 const isWontDo = t => t.wontDoOn != null && t.wontDoOn === t.doneOn;
+const nameOf = t => t.title?.trim() || '(untitled)'; // the app keeps subtasks that were never named
 const firstLine = (score, lines) => lines.find(([min]) => score >= min)[1];
 
 const LIE_LINES = [[10, 'That is not an estimate. That is fan fiction.'], [3, 'Optimism is a muscle, and yours is enormous.'], [0, 'Close enough to say it with a straight face.']];
@@ -251,7 +252,7 @@ const PRESENTS = [
       const top = best(done.filter(t => !t.repeatCfgId && t.created), t => daysBetween(dayOf(t.created, offsetMs), dayOf(t.doneOn, offsetMs)));
       if (!top || top.score < 7) return null;
       return {
-        figure: plural(top.score, 'day'), label: 'from writing it down to getting it done', task: top.item.title,
+        figure: plural(top.score, 'day'), label: 'from writing it down to getting it done', task: nameOf(top.item),
         span: [`Added ${dateText(dayOf(top.item.created, offsetMs), year)}`, `Done ${dateText(dayOf(top.item.doneOn, offsetMs), year)}`],
         line: firstLine(top.score, GOODBYE_LINES), receipt: ['Longest goodbye', plural(top.score, 'day')],
       };
@@ -265,7 +266,7 @@ const PRESENTS = [
       const share = Math.round(top.score / tracked * 100);
       const km = Math.round(top.score / HOUR * 5);
       return {
-        figure: duration(top.score), label: `swallowed by a single task${share >= 1 && share < 100 ? `, ${share}% of all the time you tracked` : ''}`, task: top.item.title,
+        figure: duration(top.score), label: `swallowed by a single task${share >= 1 && share < 100 ? `, ${share}% of all the time you tracked` : ''}`, task: nameOf(top.item),
         line: `At a gentle stroll you could have walked ${km.toLocaleString('en-US')} km instead.${top.item.isDone ? '' : ' And it still isn’t finished.'}`,
         receipt: ['Black hole', duration(top.score)],
       };
@@ -276,9 +277,10 @@ const PRESENTS = [
     build({ done, offsetMs, year }) {
       const top = best(groupBy(done, t => dayOf(t.doneOn, offsetMs)), day => day.length);
       if (!top || top.score < 3) return null;
-      // Name what was special about the day: routine and subtasks come last.
-      const dull = t => (t.repeatCfgId ? 2 : 0) + (t.parentId ? 1 : 0);
-      const titles = [...top.item].sort((a, b) => dull(a) - dull(b)).slice(0, 3).map(t => t.title);
+      // Name what was special about the day: subtasks, routine and untitled tasks come last.
+      const repeats = new Map(groupBy(done, nameOf).map(group => [nameOf(group[0]), group.length]));
+      const dull = t => (t.title?.trim() ? 0 : 4) + (t.repeatCfgId || repeats.get(nameOf(t)) > 1 ? 2 : 0) + (t.parentId ? 1 : 0);
+      const titles = [...top.item].sort((a, b) => dull(a) - dull(b)).slice(0, 3).map(nameOf);
       const rest = top.score - titles.length;
       return {
         figure: `${top.score} tasks`, label: `finished on ${dateText(dayOf(top.item[0].doneOn, offsetMs), year, { weekday: 'long' })}`,
@@ -291,11 +293,11 @@ const PRESENTS = [
     key: 'lie', from: 'Your Estimates', title: 'The Biggest Lie',
     build({ done }) {
       // A parent's estimate only covers its open subtasks, so it can't be compared with its time.
-      const top = best(done.filter(t => !t.subTaskIds?.length && t.timeEstimate > 0 && t.timeSpent - t.timeEstimate >= 15 * MIN), t => t.timeSpent / t.timeEstimate);
+      const top = best(done.filter(t => !t.subTaskIds?.length && t.timeEstimate > 0 && t.timeSpent - t.timeEstimate >= 15 * MIN && t.timeSpent >= t.timeEstimate * 1.5), t => t.timeSpent / t.timeEstimate);
       if (!top) return null;
       const times = `${top.score >= 10 ? Math.round(top.score).toLocaleString('en-US') : Number(top.score.toFixed(1))}×`;
       return {
-        figure: times, label: 'as long as you said it would take', task: top.item.title,
+        figure: times, label: 'as long as you said it would take', task: nameOf(top.item),
         bars: [['You said', duration(top.item.timeEstimate), 100 / top.score], ['It took', duration(top.item.timeSpent), 100]],
         line: firstLine(top.score, LIE_LINES), punch: '3.5s', receipt: ['Biggest lie', times],
       };
@@ -308,7 +310,7 @@ const PRESENTS = [
       const top = best(groupBy(named, t => t.repeatCfgId || t.title.trim().toLowerCase()), group => group.length);
       if (!top || top.score < 5) return null;
       return {
-        figure: `${top.score.toLocaleString('en-US')} times`, label: 'you finished the very same task', task: best(top.item, t => t.doneOn).item.title,
+        figure: `${top.score.toLocaleString('en-US')} times`, label: top.item[0].repeatCfgId ? 'you finished the very same task' : 'you finished something called', task: nameOf(best(top.item, t => t.doneOn).item),
         tally: top.score, line: firstLine(top.score, GROUNDHOG_LINES), punch: `${2.2 + Math.min(top.score, 200) / 5 * .045}s`, receipt: ['Groundhog day', `${top.score.toLocaleString('en-US')}×`],
       };
     },
@@ -316,13 +318,13 @@ const PRESENTS = [
   {
     key: 'night', from: 'Your Bedtime', title: 'The Night Shift',
     build({ done, offsetMs, year }) {
-      // Minutes on a clock that runs from 05:00 to 05:00, so 03:00 counts as later than 23:00.
-      const lateness = t => { const d = new Date(t.doneOn); return (d.getHours() + (d.getHours() < 5 ? 24 : 0)) * 60 + d.getMinutes(); };
+      // Minutes on a clock that runs from 04:00 to 04:00: 03:00 is later than 23:00, and 04:30 is an early riser.
+      const lateness = t => { const d = new Date(t.doneOn); return (d.getHours() + (d.getHours() < 4 ? 24 : 0)) * 60 + d.getMinutes(); };
       const top = best(done, lateness);
       if (!top || top.score < 22 * 60) return null;
       const time = new Date(top.item.doneOn).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
       return {
-        figure: time, label: `on the night of ${dateText(dayOf(top.item.doneOn, Math.max(offsetMs, top.score >= 24 * 60 ? 5 * HOUR : 0)), year)}, you were ticking off`, task: top.item.title,
+        figure: time, label: `on the night of ${dateText(dayOf(top.item.doneOn, Math.max(offsetMs, top.score >= 24 * 60 ? 4 * HOUR : 0)), year)}, you were ticking off`, task: nameOf(top.item),
         line: top.score >= 24 * 60 ? 'Nothing good gets done at this hour. This did, apparently.' : 'Your bed was right there.', receipt: ['Night shift', time],
       };
     },
@@ -330,12 +332,14 @@ const PRESENTS = [
 ];
 
 function unwrapYear({ tasks, offsetMs }, year) {
-  const finished = tasks.filter(t => t.isDone && t.doneOn && dayOf(t.doneOn, offsetMs).startsWith(`${year}-`));
+  const byId = new Map(tasks.map(t => [t.id, t]));
+  // Finished in the same millisecond as its parent means one tick for both. Older app versions also archived unfinished subtasks that way.
+  const isSweptAlong = t => t.parentId && byId.get(t.parentId)?.doneOn === t.doneOn;
+  const finished = tasks.filter(t => t.isDone && t.doneOn && !isSweptAlong(t) && dayOf(t.doneOn, offsetMs).startsWith(`${year}-`));
   const done = finished.filter(t => !isWontDo(t));
   // A parent's tracked time already includes its subtasks, so only top-level tasks are summed.
-  const ids = new Set(tasks.map(t => t.id));
-  const roots = tasks.filter(t => !t.parentId || !ids.has(t.parentId));
-  const trackedIn = t => Object.entries(t.timeSpentOnDay || {}).reduce((sum, [day, ms]) => day.startsWith(`${year}-`) ? sum + ms : sum, 0);
+  const roots = tasks.filter(t => !t.parentId || !byId.has(t.parentId));
+  const trackedIn = t => Object.entries(t.timeSpentOnDay || {}).reduce((sum, [day, ms]) => day.startsWith(`${year}-`) ? sum + (ms || 0) : sum, 0);
   const tracked = roots.reduce((sum, t) => sum + trackedIn(t), 0);
   const facts = { done, roots, trackedIn, tracked, offsetMs, year };
   const presents = PRESENTS.flatMap(({ build, ...present }) => { const content = build(facts); return content ? [{ ...present, ...content }] : []; });
@@ -441,7 +445,7 @@ const barcode = year => {
 const tallyMarks = n => Array.from({ length: Math.ceil(Math.min(n, 200) / 5) }, (_, i) => {
   const count = Math.min(5, n - i * 5);
   return `<svg viewBox="0 0 24 22" style="--i:${i}">${Array.from({ length: Math.min(count, 4) }, (_, j) => `<path d="M${4 + j * 5} 2v18"/>`).join('')}${count === 5 ? '<path d="M1 17 22 5"/>' : ''}</svg>`;
-}).join('');
+}).join('') + (n > 200 ? '<span>and on it went</span>' : '');
 
 // ---------- Views ----------
 
@@ -465,7 +469,10 @@ const paperVars = key => `--paper:${LOOKS[key].paper};--ribbon:${LOOKS[key].ribb
 function show(view, focusTarget) {
   hush();
   for (const id of ['pile-view', 'reveal-view', 'receipt-view']) $(id).hidden = id !== view;
-  $('stage').scrollIntoView({ block: 'nearest' });
+  // On a phone the stage is taller than the screen: start at its top, or the unwrapping plays out of sight.
+  const isTall = $('stage').offsetHeight > innerHeight;
+  if (view === 'pile-view') focusTarget?.scrollIntoView({ block: 'nearest' });
+  else $('stage').scrollIntoView({ block: isTall ? 'start' : 'nearest' });
   focusTarget?.focus({ preventScroll: true });
 }
 
@@ -481,8 +488,8 @@ function renderPile() {
   const { presents, done } = recap, left = presents.length - opened.size;
   $('title').textContent = `Your ${year}, unwrapped`;
   $('lede').textContent = !done ? '' : !presents.length ? `Only ${plural(done, 'finished task')} so far, which is too little to wrap. You still get a receipt.`
-    : !left ? 'That was your year. All of it true, unfortunately.'
-    : opened.size ? `${WORDS[left]} left to unwrap.` : `${WORDS[presents.length]} ${presents.length === 1 ? 'present' : 'presents'} from past you. Everything inside is true.`;
+    : !left ? isDemo ? 'That was a year. Not yours, luckily.' : 'That was your year. All of it true, unfortunately.'
+    : opened.size ? `${WORDS[left]} left to unwrap.` : `${WORDS[presents.length]} ${presents.length === 1 ? 'present' : 'presents'} from ${isDemo ? 'someone else’s year.' : 'past you. Everything inside is true.'}`;
   $('lede').hidden = !done;
   $('pile').hidden = !presents.length;
   const buttons = presents.map((p, i) => {
@@ -524,7 +531,7 @@ function openPresent(key) {
     exhibit && el('div', { className: 'exhibit' }, ...exhibit),
     el('p', { className: 'line', textContent: p.line }),
     el('div', { className: 'actions' },
-      el('button', { className: 'btn-primary', id: 'next', textContent: next ? 'Unwrap the next one' : 'Print the gift receipt', onclick: () => next ? openPresent(next.key) : showReceipt() }),
+      el('button', { className: 'btn-primary', id: 'next', textContent: next ? 'Unwrap the next one' : 'Print the gift receipt', onclick: event => { if (event.detail < 2) next ? openPresent(next.key) : showReceipt(); } }),
       el('button', { className: 'btn-text', id: 'back', textContent: 'Back to the pile', onclick: () => backToPile(key) })));
   $('reveal-view').style.cssText = `${paperVars(key)};--punch:${p.punch || '2.3s'}`;
   $('reveal-view').className = 'reveal play';
@@ -551,7 +558,7 @@ function showReceipt() {
     el('p', { textContent: 'Paid in full, with time.' }), el('p', { textContent: 'No refunds. No exchanges.' }), el('div', { html: barcode(year) }));
   $('receipt-view').className = 'receipt-view play';
   $('receipt-view').replaceChildren(el('div', { className: 'printer' }), el('div', { className: 'feed' }, receipt),
-    el('p', { className: 'safe', textContent: 'No task titles on it, so it’s safe to share.' }),
+    el('p', { className: 'safe', textContent: 'No task titles on it, so go ahead and share it.' }),
     el('div', { className: 'actions' },
       el('button', { className: 'btn-primary', id: 'copy', textContent: 'Copy as text', onclick: event => copyReceipt(event.currentTarget, [...rows, total]) }),
       el('button', { id: 'rewrap', textContent: 'Wrap it all up again', onclick: () => { opened = new Set(); renderPile(); show('pile-view', $('title')); } }),
@@ -560,6 +567,7 @@ function showReceipt() {
   play('print');
 }
 
+let copyReset;
 async function copyReceipt(button, rows) {
   const lines = rows.map(([name, value]) => `${name} ${'.'.repeat(Math.max(2, 32 - name.length - value.length))} ${value}`);
   const text = [`GIFT RECEIPT: my ${year} in tasks`, ...lines, 'No refunds. No exchanges.'].join('\n');
@@ -569,6 +577,8 @@ async function copyReceipt(button, rows) {
   } catch {
     button.textContent = 'Couldn’t copy. A screenshot works too.';
   }
+  clearTimeout(copyReset);
+  copyReset = setTimeout(() => { button.textContent = 'Copy as text'; }, 3000);
 }
 
 // ---------- Sound: synthesized, off until asked for, and in step with the CSS animations ----------
@@ -670,7 +680,8 @@ async function readTasks() {
   return { tasks: [...byId.values()], todayStr: day.todayStr, offsetMs: day.startOfNextDayDiffMs };
 }
 
-async function load() {
+/** Runs on opening the view (no event) and from the buttons, which are hidden meanwhile and would lose the focus. */
+async function load(event) {
   // Clear the previous year, so a failed read never leaves someone else's presents on screen.
   for (const id of ['error', 'toggle-demo', 'year', 'lights', 'pile', 'empty', 'pile-actions']) $(id).hidden = true;
   $('lede').hidden = false;
@@ -688,6 +699,7 @@ async function load() {
     $('stage').removeAttribute('aria-busy');
     $('toggle-demo').textContent = isDemo ? 'Back to my real year' : 'Show a made-up year instead';
     $('toggle-demo').hidden = !api;
+    if (event) ($('error').hidden ? $('title') : $('retry')).focus({ preventScroll: true });
   }
 }
 
@@ -695,7 +707,7 @@ $('year').addEventListener('change', () => useYear($('year').value));
 $('to-receipt').addEventListener('click', showReceipt);
 $('sound').addEventListener('click', toggleSound);
 $('retry').addEventListener('click', load);
-$('toggle-demo').addEventListener('click', () => { isDemo = !isDemo; load(); });
+$('toggle-demo').addEventListener('click', event => { isDemo = !isDemo; load(event); });
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !$('reveal-view').hidden) backToPile($('reveal-view').dataset.present);
 });
