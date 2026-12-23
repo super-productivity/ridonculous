@@ -114,6 +114,8 @@ async function startApp(appDir, { port = 0, profile = '', timeout = 10000, ...op
       await page.locator('task').nth(before + i).waitFor();
     }
     await page.keyboard.press('Escape');
+    // The app then moves the keyboard to the task added last. Without waiting, the next key could still go there.
+    await page.waitForFunction(() => document.activeElement?.localName === 'task', null, { timeout: 3000 }).catch(() => {});
   }
 
   const close = async () => { await context.close().catch(() => {}); await stopServer(); };
