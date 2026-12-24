@@ -21,13 +21,13 @@ A present only appears if your year has the data to make it true. People who nev
 
 Open [index.html](index.html) directly in a browser for the **standalone demo** with a made-up year.
 
-To create an installable ZIP, run from this plugin directory:
+To install it in Super Productivity, open **Settings → Plugins → Community** and pick Year Unwrapped from the community list. It is in there from the first version after 20.4.0. For older versions, or to install your own build, create a ZIP from this directory:
 
 ```sh
 python3 -m zipfile -c year-unwrapped.zip manifest.json index.html icon.svg
 ```
 
-In Super Productivity, open **Settings → Plugins → Community** and choose **Install from file** (before 20.4.0: **Choose Plugin File** in **Settings → Plugins**), select the ZIP, confirm, and switch the plugin on. **Year Unwrapped** then has its own entry in the app's menu. There is no build step.
+Then choose **Install from file** on the same page (before 20.4.0: **Choose Plugin File** in **Settings → Plugins**), select the ZIP, confirm, and switch the plugin on. **Year Unwrapped** then has its own entry in the app's menu. There is no build step.
 
 **Filming or presenting?** "Show a made-up year instead", below the presents, swaps in fictional tasks inside the real app.
 
