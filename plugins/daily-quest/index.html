@@ -19,9 +19,9 @@ header h1, header p { margin: 0; }
 .in-app header h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 button { box-sizing: border-box; min-width: 0; min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
 button:focus-visible, [role="option"]:focus-visible { outline: 2px solid var(--c-primary, Highlight); outline-offset: 3px; }
-/* Messages float over the map, so nothing jumps when they come and go. */
-#status { position: fixed; z-index: 4; inset: auto 16px 16px; box-sizing: border-box; display: flex; align-items: center; gap: var(--s, 8px); width: fit-content; max-width: min(560px, calc(100% - 32px)); min-height: 52px; margin: 0 auto; padding: 4px 4px 4px var(--s2, 16px); border: 1px solid var(--extra-border-color, #ddd); border-radius: var(--card-border-radius, 8px); background: var(--surface); box-shadow: 0 6px 24px rgb(0 0 0 / .28); transition: opacity .2s, transform .2s; }
-#status:not(.shown) { opacity: 0; transform: translateY(12px); pointer-events: none; }
+/* Messages float over the top edge of the map, clear of the card, so nothing jumps when they come and go. */
+#status { position: fixed; z-index: 4; inset: 12px max(16px, calc(50% - 684px)) auto; box-sizing: border-box; display: flex; align-items: center; gap: var(--s, 8px); width: fit-content; max-width: min(560px, calc(100% - 32px)); min-height: 52px; margin: 0 0 0 auto; padding: 4px 4px 4px var(--s2, 16px); border: 1px solid var(--extra-border-color, #ddd); border-radius: var(--card-border-radius, 8px); background: var(--surface); box-shadow: 0 6px 24px rgb(0 0 0 / .28); transition: opacity .2s, transform .2s; }
+#status:not(.shown) { opacity: 0; transform: translateY(-12px); pointer-events: none; }
 #status:not(.shown) button { visibility: hidden; }
 #status.error { border-color: var(--color-danger, #b00020); }
 #status-message { min-width: 0; overflow-wrap: anywhere; }
@@ -115,7 +115,8 @@ button:focus-visible, [role="option"]:focus-visible { outline: 2px solid var(--c
 .slot-text { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 .slot-cta { flex: 0 0 auto; font-size: .85em; color: var(--c-primary, #1683fa); }
 #act { align-self: flex-start; max-width: 100%; }
-.rows { display: grid; gap: 4px; max-height: 220px; overflow-y: auto; margin: 0; padding: 2px; list-style: none; }
+/* The padding keeps focus rings from being clipped, and the margin keeps the rows in line with the rest of the card. */
+.rows { display: grid; gap: 4px; max-height: 230px; overflow-y: auto; margin: -5px; padding: 5px; list-style: none; }
 .row { display: flex; align-items: center; gap: var(--s, 8px); width: 100%; min-height: 40px; padding: 6px 10px; text-align: left; }
 .row:disabled { opacity: 1; }
 .camp-item { display: flex; align-items: center; gap: var(--s, 8px); min-width: 0; padding: 2px 2px 2px 10px; border: 1px solid var(--divider-color, #ddd); border-radius: var(--card-border-radius, 8px); }
@@ -165,9 +166,6 @@ mark { background: color-mix(in srgb, var(--c-primary, #1683fa) 25%, transparent
  [data-role="recovery"] { --x: 87%; --y: 66%; }
 }
 @media (max-width: 600px) {
- /* The card's button sits near the bottom here, so messages come in from the top. */
- #status { inset: 12px 12px auto; }
- #status:not(.shown) { transform: translateY(-12px); }
  dialog { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 16px 16px 0 0; }
 }
 @media (max-width: 360px) { .suggestions { grid-template-columns: minmax(0, 1fr); } }
@@ -479,8 +477,8 @@ function normalize(raw) {
  return next;
 }
 async function save(next) {
- // Drop side quests finished on an earlier day and attempts at tasks that are gone, so the saved map does not grow forever.
- next = { ...next, side: next.side.filter(id => !expired(byId(id))), attempts: Object.fromEntries(Object.entries(next.attempts).filter(([id]) => byId(id))) };
+ // Drop side quests finished on an earlier day, and anything about tasks that are gone, so the saved map does not grow forever.
+ next = { ...next, side: next.side.filter(id => byId(id) && !expired(byId(id))), attempts: Object.fromEntries(Object.entries(next.attempts).filter(([id]) => byId(id))) };
  await api.persistDataSynced(JSON.stringify(next)); state = next;
 }
 async function fetchTasks() {
@@ -568,7 +566,7 @@ function renderTaskList() {
  }));
  $('task-search').hidden = !all.length;
  $('task-count').hidden = !all.length;
- $('task-count').textContent = words.length ? `${matches.length} of ${all.length} tasks` : `${all.length} ${all.length === 1 ? 'task' : 'tasks'} · type to filter, ↑↓ to move, Enter to choose`;
+ $('task-count').textContent = words.length ? `${matches.length} of ${all.length} tasks` : `${all.length} ${all.length === 1 ? 'task' : 'tasks'}${matchMedia('(pointer: coarse)').matches ? '' : ' · type to filter, ↑↓ to move, Enter to choose'}`;
  $('task-empty').hidden = matches.length > 0;
  $('task-empty').textContent = all.length ? `No tasks match “${raw}”.` : selected === 'boss' ? 'No available tasks. Add an unfinished task in Super Productivity, then try again. Stashed side quests are left out.' : 'No available tasks. Add an unfinished task in Super Productivity, then try again. Tasks with subtasks, the boss and its steps, and tasks already stashed are left out.';
  setActive(words.length && matches.length ? 0 : -1);
@@ -596,10 +594,11 @@ const pickerText = {
 };
 async function openPicker() {
  if (busy || !ready || !selected) return;
+ const role = selected, taskMode = isTask(role);
  busy = true; render();
  try {
-  const taskMode = isTask(selected);
   if (taskMode) await fetchTasks();
+  if (selected !== role) return; // the card was closed meanwhile
   [$('picker-title').textContent, $('picker-help').textContent] = pickerText[selected];
   $('task-mode').hidden = !taskMode;
   $('ritual-mode').hidden = taskMode;

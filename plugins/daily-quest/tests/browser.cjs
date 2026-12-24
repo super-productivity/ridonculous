@@ -15,8 +15,8 @@ const task = (id, title, extra = {}) => ({ id, title, isDone: false, ...extra })
 const saved = extra => JSON.stringify({ version: 3, ...extra });
 
 /** A page showing the map. In it, `fx` is the fake app: its tasks and saved map, what it was asked to do, and switches to make it fail. */
-async function open(browser, errors, { tasks = [], state = null, today = dayStr(), offset = 0, running = null, fail = {}, viewport = { width: 1300, height: 950 }, clock = false, css = '' } = {}) {
-  const page = await browser.newPage({ viewport });
+async function open(browser, errors, { tasks = [], state = null, today = dayStr(), offset = 0, running = null, fail = {}, viewport = { width: 1300, height: 950 }, touch = false, clock = false, css = '' } = {}) {
+  const page = await browser.newPage({ viewport, hasTouch: touch, isMobile: touch });
   page.setDefaultTimeout(5000);
   page.on('pageerror', error => errors.push(error.message));
   if (clock) await page.clock.install();
@@ -138,6 +138,22 @@ async function choosing(browser, errors) {
   await show('side');
   await page.locator('.map').click({ position: { x: 5, y: 5 } });
   assert.equal(await page.locator('#panel').isVisible(), false, 'clicking the map closes the card');
+
+  // Closing the card while the picker still loads its tasks is no error.
+  const hasty = await open(browser, errors, { tasks: [task('a', 'Boss')] });
+  await hasty.show('boss');
+  await hasty.page.evaluate(() => { fx.gate = new Promise(resolve => { fx.open = resolve; }); });
+  await hasty.page.locator('#choice').click();
+  await hasty.page.keyboard.press('Escape');
+  await hasty.page.evaluate(async () => { fx.open(); while (busy) await new Promise(resolve => setTimeout(resolve)); });
+  assert.deepEqual(await hasty.page.evaluate(() => [$('picker').open, $('status').className]), [false, '']);
+
+  // Hints about keys are for people with a keyboard.
+  for (const touch of [false, true]) {
+    const picker = await open(browser, errors, { tasks: [task('a', 'Boss')], touch });
+    await picker.pick('boss');
+    assert.equal(await picker.page.locator('#task-count').textContent(), touch ? '1 task' : '1 task · type to filter, ↑↓ to move, Enter to choose');
+  }
 }
 
 /** A boss without subtasks: face it, defeat it. Choosing alone and failures change nothing. */
@@ -206,6 +222,7 @@ async function steps(browser, errors) {
   assert.ok(first > start, 'the adventurer walks to the step');
   await press('Clear this step');
   await says('Step cleared. 1 to go.');
+  assert.equal(await page.evaluate(() => $('status').offsetTop + $('status').offsetHeight <= $('panel').getBoundingClientRect().top), true, 'the message leaves the card uncovered');
   await page.locator('#steps-summary').getByText('1 of 2 steps cleared', { exact: false }).waitFor();
   assert.equal(await page.locator('.trails path.done').count(), 1, 'the trail fills in up to the cleared step');
   // Any step can be started from the list.
@@ -308,7 +325,7 @@ async function days(browser, errors) {
       task('call', 'Call at two at night', { dueWithTime: new Date(2026, 2, 6, 2, 0).getTime() }), task('missed', 'Missed call', { dueWithTime: new Date(2026, 2, 4, 9, 0).getTime(), timeEstimate: 7200000 }),
       task('won', 'Won tonight', { isDone: true, doneOn: night }), task('old', 'Won on Wednesday', { isDone: true, doneOn: new Date(2026, 2, 5, 3, 0).getTime() }),
     ],
-    state: saved({ side: ['won', 'old'], buff: 'Tea', recovery: 'Nap', rituals: { buff: '2026-3-5', recovery: '2026-3-4' } }),
+    state: saved({ side: ['won', 'old', 'archived'], buff: 'Tea', recovery: 'Nap', rituals: { buff: '2026-3-5', recovery: '2026-3-4' } }),
   });
   await status('buff', 'complete'); // saved by v0.3 without leading zeros
   await status('recovery', 'chosen');
