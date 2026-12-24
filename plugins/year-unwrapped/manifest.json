@@ -1,7 +1,7 @@
 {
   "id": "ridonculous-year-unwrapped",
   "name": "Year Unwrapped",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Your year in tasks as a pile of presents. Unwrap your biggest estimating lie, your longest goodbye and other true facts, then get a gift receipt.",
   "manifestVersion": 1,
   "minSupVersion": "20.0.0",

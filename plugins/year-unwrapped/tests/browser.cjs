@@ -171,7 +171,8 @@ function installFakeApi({ todayStr = '2026-12-23', scenario = 'full' }) {
     await page.context().close();
     page = await open({ scenario: 'single' });
     await loaded(page);
-    assert.match(await text(page, '#lede'), /Only 1 finished task so far/);
+    await page.locator('#empty', { hasText: 'Only 1 finished task so far' }).waitFor();
+    assert.ok(await page.evaluate(() => document.querySelector('#to-receipt').getBoundingClientRect().top - document.querySelector('#empty p').getBoundingClientRect().bottom) >= 16, 'the text and the button keep their distance');
     await page.locator('#to-receipt').click();
     assert.match((await text(page, '.receipt')).replace(/\s+/g, ' '), /Tasks finished 1 TOTAL SO FAR/);
     await page.context().close();
