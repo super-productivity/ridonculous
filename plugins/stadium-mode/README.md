@@ -56,7 +56,7 @@ There are no audio files. The crowd is 40 synthesized people who shout with thei
 
 ## Validation
 
-Tested with **Super Productivity 20.4.0 and 20.0.0** (web builds in headless Chromium).
+Tested with **Super Productivity 20.4.0, 20.0.0 and the development version of 24 December 2026** (web builds in headless Chromium).
 
 ```sh
 npm test                                        # Node.js 22+, nothing to install

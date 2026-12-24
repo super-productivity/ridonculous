@@ -91,16 +91,17 @@ async function moods(browser, errors) {
 
   // Two snacks today, one overdue: still content.
   await load({ tasks: [done('a', at(19, 9)), done('b', at(19, 11)), open('c', { dueDay: '2026-11-18' }), open('d', { dueDay: '2026-11-19' })] });
-  assert.deepEqual(await read(), { mood: 'Mochi is content', cls: 'pet content', shape: 'm-content', stats: '2 of 3 snacks today · 1 overdue | Last snack today' });
+  assert.deepEqual(await read(), { mood: 'Mochi is content', cls: 'pet content', shape: 'm-content', stats: '2 of 3 snacks today · 1 overdue' });
 
   // Three snacks today reach the daily goal, even with a pile of overdue tasks waiting.
   await load({ tasks: [done('a', at(19, 8)), done('b', at(19, 9)), done('c', at(19, 10)), ...pile] });
-  assert.deepEqual(await read(), { mood: 'Mochi is overjoyed', cls: 'pet overjoyed', shape: 'm-overjoyed', stats: '3 snacks today · 4 overdue | Last snack today' });
+  assert.deepEqual(await read(), { mood: 'Mochi is overjoyed', cls: 'pet overjoyed', shape: 'm-overjoyed', stats: '3 snacks today · 4 overdue' });
+  assert.equal(await page.evaluate(() => q('line').textContent), 'A full belly! Mochi can\'t stop bouncing.');
 
   // Three overdue (two by day, one by time earlier today) outweigh two snacks; a future time or a done task is not overdue.
   await load({ tasks: [done('a', at(19)), open('b', { dueDay: '2026-11-17' }), open('c', { dueDay: '2026-11-10' }),
     open('d', { dueWithTime: at(19, 11) }), open('e', { dueWithTime: at(19, 15) }), { ...done('f', at(19)), dueDay: '2026-11-01' }] });
-  assert.deepEqual(await read(), { mood: 'Mochi is grumpy', cls: 'pet grumpy', shape: 'm-grumpy', stats: '2 of 3 snacks today · 3 overdue | Last snack today' });
+  assert.deepEqual(await read(), { mood: 'Mochi is grumpy', cls: 'pet grumpy', shape: 'm-grumpy', stats: '2 of 3 snacks today · 3 overdue' });
 
   // Last snack four days ago: sulking. Two days ago: just hungry.
   await load({ archived: [done('a', at(15)), done('b', at(12))] });
@@ -118,39 +119,41 @@ async function moods(browser, errors) {
   assert.equal((await read()).mood, 'Mochi is sulking');
   // An unfinished subtask archived with its finished parent is not overdue.
   await load({ tasks: [done('a', at(19))], archived: [open('s', { dueDay: '2026-11-01' }), open('t', { dueDay: '2026-11-02' }), open('u', { dueDay: '2026-11-03' })] });
-  assert.equal((await read()).stats, '1 of 3 snacks today · 0 overdue | Last snack today');
+  assert.equal((await read()).stats, '1 of 3 snacks today · 0 overdue');
   await load({ archived: [done('a', at(17))] });
   assert.equal((await read()).mood, 'Mochi is hungry');
 
   // With the day starting at 04:00, a task finished at 02:00 belongs to yesterday.
   await load({ tasks: [done('a', at(19, 2))], offsetMs: 4 * 3600000 });
-  assert.deepEqual(await read(), { mood: 'Mochi is hungry', cls: 'pet hungry', shape: 'm-hungry', stats: '0 of 3 snacks today · 0 overdue | Last snack 1 day ago' });
+  assert.deepEqual(await read(), { mood: 'Mochi is hungry', cls: 'pet hungry', shape: 'm-hungry', stats: '0 of 3 snacks today · 0 overdue | Last snack yesterday' });
 
   // Finishing a task feeds Mochi with a munch; Finish Day archiving keeps today's snacks counted.
   await load({ tasks: [done('a', at(19, 9)), open('b')] });
-  assert.equal((await read()).stats, '1 of 3 snacks today · 0 overdue | Last snack today');
+  assert.equal((await read()).stats, '1 of 3 snacks today · 0 overdue');
   await fireChange(f => { f.tasks[1] = { ...f.tasks[1], isDone: true, doneOn: Date.now() }; });
-  assert.deepEqual(await read(), { mood: 'Nom nom!', cls: 'pet content munch', shape: 'm-content', stats: '2 of 3 snacks today · 0 overdue | Last snack today' });
-  assert.equal(await page.locator('ridonculous-desk-pet .plus').textContent(), '+1');
+  assert.deepEqual(await read(), { mood: 'Nom nom!', cls: 'pet content munch', shape: 'm-content', stats: '2 of 3 snacks today · 0 overdue' });
+  const plus = page.locator('ridonculous-desk-pet .plus');
+  assert.equal(await plus.textContent(), '+1');
+  assert.ok(await plus.evaluate(el => { el.getAnimations()[0].finish(); return el.getBoundingClientRect().top >= q('pet').getBoundingClientRect().top - 10; }), 'the +1 fades out before it reaches the bubble');
   await page.waitForFunction(() => q('mood').textContent === 'Mochi is content' && !q('pet').classList.contains('munch')); // back to the mood after munching
   const readsBefore = await page.evaluate(() => fixture.archiveReads);
   await fireChange(() => {}); // a tracking tick must not re-read the archive
   assert.equal(await page.evaluate(() => fixture.archiveReads), readsBefore);
   await fireChange(f => { f.archived = f.tasks; f.tasks = []; });
   assert.equal(await page.evaluate(() => fixture.archiveReads), readsBefore + 1);
-  assert.equal((await read()).stats, '2 of 3 snacks today · 0 overdue | Last snack today');
+  assert.equal((await read()).stats, '2 of 3 snacks today · 0 overdue');
 
   // Finish Day and a new completion in the same refresh: the done count stays 1, but the archived snack still counts.
   await load({ tasks: [done('a', at(19, 9)), open('b')] });
   await fireChange(f => { f.archived = [f.tasks[0]]; f.tasks = [{ ...f.tasks[1], isDone: true, doneOn: Date.now() }]; });
-  assert.equal((await read()).stats, '2 of 3 snacks today · 0 overdue | Last snack today');
+  assert.equal((await read()).stats, '2 of 3 snacks today · 0 overdue');
   // A task restored from the archive is counted once, not twice.
   await fireChange(f => { f.tasks.push(f.archived[0]); });
-  assert.equal((await read()).stats, '2 of 3 snacks today · 0 overdue | Last snack today');
+  assert.equal((await read()).stats, '2 of 3 snacks today · 0 overdue');
   // Tasks finished and archived on another device reach the archive after the task list changed; the app then says so.
   await page.evaluate(ts => { fixture.archived.push({ id: 'phone', isDone: true, doneOn: ts }); fixture.hooks.action({ action: { type: '[Archive] Remote Archive Data Applied' } }); }, at(19, 11));
   await page.waitForFunction(() => q('mood').textContent === 'Nom nom!');
-  assert.equal((await read()).stats, '3 snacks today · 0 overdue | Last snack today');
+  assert.equal((await read()).stats, '3 snacks today · 0 overdue');
 }
 
 async function settings(browser, errors) {
@@ -159,15 +162,15 @@ async function settings(browser, errors) {
   const custom = { goal: 6, snacks: { none: 1, low: 0, medium: 2, high: 3 }, overdue: false, habits: [] };
   const mixed = [done('none', at(19)), { ...done('p1', at(19)), priority: 3 }, { ...done('p1 word', at(12)), priority: 'high' }, { ...done('p2', at(19)), priority: 'medium' }, { ...done('p3', at(19)), priority: 1 }];
   await load({ settings: custom, tasks: [mixed[0], mixed[1], mixed[4], ...pile] });
-  assert.deepEqual(await read(), { mood: 'Mochi is content', cls: 'pet content', shape: 'm-content', stats: '4 of 6 snacks today | Last snack today' });
+  assert.deepEqual(await read(), { mood: 'Mochi is content', cls: 'pet content', shape: 'm-content', stats: '4 of 6 snacks today' });
   await load({ settings: custom, tasks: [mixed[0], mixed[1], mixed[3], mixed[4], ...pile] });
-  assert.deepEqual(await read(), { mood: 'Mochi is overjoyed', cls: 'pet overjoyed', shape: 'm-overjoyed', stats: '6 snacks today | Last snack today' });
+  assert.deepEqual(await read(), { mood: 'Mochi is overjoyed', cls: 'pet overjoyed', shape: 'm-overjoyed', stats: '6 snacks today' });
   // Tasks worth 0 snacks never feed Mochi, and years of them in the archive don't hide an older real meal.
   await load({ settings: { ...custom, snacks: { ...custom.snacks, none: 0 } }, archived: [...Array.from({ length: 300 }, (_, i) => done(`n${i}`, at(18))), mixed[2]] });
   assert.equal((await read()).stats, '0 of 6 snacks today | Last snack 7 days ago');
   for (const broken of ['not json', '"text"', '{"goal":0,"snacks":{"none":-1,"high":"9"},"habits":"all"}']) {
     await load({ settings: broken, tasks: [done('a', at(19)), ...pile] });
-    assert.equal((await read()).stats, '1 of 3 snacks today · 4 overdue | Last snack today', `defaults for ${broken}`);
+    assert.equal((await read()).stats, '1 of 3 snacks today · 4 overdue', `defaults for ${broken}`);
   }
 
   // Only picked habits feed Mochi: once a day, whatever the count, and past days count for "last snack".
@@ -177,7 +180,7 @@ async function settings(browser, errors) {
   await load({ habits: [water, smoking, run] });
   assert.equal((await read()).stats, '0 of 3 snacks today · 0 overdue | Never fed yet');
   await load({ habits: [water, smoking, run], settings: { habits: ['water', 'run'] } });
-  assert.equal((await read()).stats, '1 of 3 snacks today · 0 overdue | Last snack today');
+  assert.equal((await read()).stats, '1 of 3 snacks today · 0 overdue');
   await load({ habits: [smoking, run], settings: { habits: ['run'] } });
   assert.equal((await read()).stats, '0 of 3 snacks today · 0 overdue | Last snack 2 days ago');
   // Checking off a habit changes no task, so Mochi listens for the app's habit actions.
@@ -204,7 +207,7 @@ async function settings(browser, errors) {
   await onDialog('button:has-text("Save")').click();
   await onDialog('button').first().waitFor({ state: 'detached' });
   assert.deepEqual(JSON.parse(await page.evaluate(() => fixture.settings)), { goal: 4, snacks: { none: 1, low: 1, medium: 0, high: 2 }, overdue: false, habits: ['water'] });
-  assert.deepEqual(await read(), { mood: 'Mochi is content', cls: 'pet content', shape: 'm-content', stats: '3 of 4 snacks today | Last snack today' });
+  assert.deepEqual(await read(), { mood: 'Mochi is content', cls: 'pet content', shape: 'm-content', stats: '3 of 4 snacks today' });
   assert.equal(await page.locator('.plus').count(), 0, 'no fake +N for changed settings');
   // The same when another device changed them.
   await page.evaluate(() => { fixture.settings = JSON.stringify({ snacks: { high: 9 } }); fixture.hooks.persistedDataChanged(); });
@@ -315,13 +318,13 @@ async function pettingAndMoving(browser, errors) {
   }
   await load({ position: byKeys });
   assert.deepEqual(await centre(), [1400 - 24 - 44 - 48, 1000 - 20 - 44 - 24]);
-  // On a phone, Mochi stays above the app's bottom button bar, wherever they were left.
+  // On a phone, Mochi is smaller and stays above the app's bottom button bar, wherever they were left.
   await page.setViewportSize({ width: 390, height: 844 });
   await load({ bottomBar: true });
   await fireChange(() => {});
-  assert.deepEqual(await centre(), [390 - 24 - 44, 844 - 56 - 20 - 44]);
+  assert.deepEqual(await centre(), [390 - 24 - 32, 844 - 56 - 20 - 32]);
   await drag(200, 840);
-  assert.deepEqual(await centre(), [200, 844 - 56 - 44]);
+  assert.deepEqual(await centre(), [200, 844 - 56 - 32]);
   await page.setViewportSize({ width: 1280, height: 720 });
 }
 

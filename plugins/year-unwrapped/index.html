@@ -106,7 +106,8 @@ body { background:var(--bg, #f8f8f7); color:var(--ink); font-family:var(--font-p
 .safe { margin:14px 0 16px; color:var(--muted); font-size:var(--font-size-sm, 13px); text-align:center; }
 .receipt-view .actions { justify-content:center; }
 
-.empty { text-align:center; padding:34px 20px 40px; }
+.empty { text-align:center; padding:34px 20px 22px; }
+.empty:not([hidden]) + .pile-actions { background:none; }
 .empty svg { width:190px; height:auto; }
 .empty p { max-width:380px; margin:12px auto 18px; color:var(--muted); }
 .notice { margin-bottom:16px; }
@@ -487,11 +488,9 @@ function renderLights() {
 function renderPile() {
   const { presents, done } = recap, left = presents.length - opened.size;
   $('title').textContent = `Your ${year}, unwrapped`;
-  $('lede').textContent = !done ? '' : !presents.length ? `Only ${plural(done, 'finished task')} so far, which is too little to wrap. You still get a receipt.`
-    : !left ? isDemo ? 'That was a year. Not yours, luckily.' : 'That was your year. All of it true, unfortunately.'
+  $('lede').textContent = !left ? isDemo ? 'That was a year. Not yours, luckily.' : 'That was your year. All of it true, unfortunately.'
     : opened.size ? `${WORDS[left]} left to unwrap.` : `${WORDS[presents.length]} ${presents.length === 1 ? 'present' : 'presents'} from ${isDemo ? 'someone else’s year.' : 'past you. Everything inside is true.'}`;
-  $('lede').hidden = !done;
-  $('pile').hidden = !presents.length;
+  $('lede').hidden = $('pile').hidden = !presents.length;
   const buttons = presents.map((p, i) => {
     const look = LOOKS[p.key], isOpen = opened.has(p.key);
     const button = el('button', { className: `present${isOpen ? ' opened' : ''}`, html: presentDrawing(p.key, isOpen), onclick: () => openPresent(p.key) },
@@ -503,10 +502,9 @@ function renderPile() {
   // Bigger boxes come first in PRESENTS, so they form the back row.
   const back = Math.ceil(buttons.length / 2);
   $('pile').replaceChildren(...[buttons.slice(0, back), buttons.slice(back)].filter(row => row.length).map(row => el('div', { className: 'pile-row' }, ...row)));
-  $('empty').hidden = done > 0;
-  if (!done) {
-    $('empty').replaceChildren(el('div', { html: EMPTY_BOX }), el('p', { textContent: `Nothing finished in ${year} yet, so there is nothing to wrap. Tick off a task or two and come back.` }));
-  }
+  $('empty').hidden = presents.length > 0;
+  $('empty').replaceChildren(el('div', { html: EMPTY_BOX }), el('p', { textContent: done ? `Only ${plural(done, 'finished task')} so far, which is too little to wrap. You still get a receipt.`
+    : `Nothing finished in ${year} yet, so there is nothing to wrap. Tick off a task or two and come back.` }));
   $('pile-actions').hidden = !done || left > 0;
   renderLights();
 }

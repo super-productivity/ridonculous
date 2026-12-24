@@ -1,6 +1,6 @@
 {
   "name": "ridonculous-daily-quest",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "scripts": { "test": "node tests/browser.cjs", "test:live": "node tests/live.cjs" },
   "devDependencies": { "playwright": "1.61.1" }

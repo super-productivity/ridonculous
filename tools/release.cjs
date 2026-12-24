@@ -37,7 +37,7 @@ function releasePlugin(folder) {
   const asset = `${manifest.id}-${manifest.version}.zip`;
   const archive = path.join(outDir, asset);
   packPlugin(dir, archive);
-  const notes = `Download the ZIP and install it in Super Productivity ${manifest.minSupVersion} or newer: Settings → Plugins → Community → Install from file. The app's own community list gets new versions with an app update.\n\nWhat it does: https://github.com/${repo}/tree/${tag}/plugins/${folder}`;
+  const notes = `Download the ZIP and install it in Super Productivity ${manifest.minSupVersion} or newer: Settings → Plugins → Community → Install from file (before 20.4.0: Settings → Plugins → Choose Plugin File). The app's own community list gets new versions with an app update.\n\nWhat it does: https://github.com/${repo}/tree/${tag}/plugins/${folder}`;
   const target = process.env.GITHUB_SHA || 'main';
   execFileSync('gh', ['release', 'create', tag, archive, '--repo', repo, '--target', target, '--title', `${manifest.name} ${manifest.version}`, '--notes', notes], { stdio: 'inherit' });
   report(manifest, {

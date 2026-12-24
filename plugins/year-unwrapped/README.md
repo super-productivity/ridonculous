@@ -27,7 +27,7 @@ To create an installable ZIP, run from this plugin directory:
 python3 -m zipfile -c year-unwrapped.zip manifest.json index.html icon.svg
 ```
 
-In Super Productivity 20.4.0, open **Settings → Plugins → Community → Install from file**, select the ZIP, confirm, and enable the plugin. Older versions have the upload directly on the Plugins page. Then open **Year Unwrapped** from the menu. There is no build step.
+In Super Productivity, open **Settings → Plugins → Community** and choose **Install from file** (before 20.4.0: **Choose Plugin File** in **Settings → Plugins**), select the ZIP, confirm, and switch the plugin on. **Year Unwrapped** then has its own entry in the app's menu. There is no build step.
 
 **Filming or presenting?** "Show a made-up year instead", below the presents, swaps in fictional tasks inside the real app.
 
@@ -37,7 +37,7 @@ For local development, use the repository's [real-app launcher](../../README.md#
 npm run dev -- year-unwrapped /path/to/super-productivity
 ```
 
-**Tested with a local Super Productivity 20.4.0 web build.** The manifest allows 20.0.0+, because the plugin needs `getDayContext` and the UI kit; versions before 20.4.0 are untested. Checked against the [official plugin guide](https://github.com/super-productivity/super-productivity/blob/master/docs/plugin-development.md) and [API types](https://github.com/super-productivity/super-productivity/blob/master/packages/plugin-api/src/types.ts).
+**Tested with the Super Productivity 20.4.0 and 20.0.0 web builds and the app's development version of 24 December 2026** (needs 20.0.0 or newer). Checked against the [official plugin guide](https://github.com/super-productivity/super-productivity/blob/master/docs/plugin-development.md) and [API types](https://github.com/super-productivity/super-productivity/blob/master/packages/plugin-api/src/types.ts).
 
 ## Data and privacy
 
@@ -56,21 +56,21 @@ From the repository root after `npm ci`:
 
 ```sh
 node plugins/year-unwrapped/tests/browser.cjs                            # fake API and standalone demo
-node plugins/year-unwrapped/tests/live.cjs /path/to/super-productivity   # real app, needs 20.4.0+
+node plugins/year-unwrapped/tests/live.cjs /path/to/super-productivity   # real app: an imported archive of 690 tasks
 ```
 
-Verified on 2026-12-23:
+Verified on 2026-12-24:
 
 - **Browser test:** all six facts against tasks picked to trip up naive counting (subtask time, "Won't do", renamed repeating tasks, the day offset around New Year, restored tasks listed twice, HTML in titles), the receipt and that it holds no titles, switching years, too little data, failed and unanswered reads, focus and Escape, reduced motion, double clicks, quick keyboard use, untitled tasks, unwrapping and receipt starting on screen on phones, copying the receipt, sound staying off until asked for and rendering unclipped, no sideways scrolling from 240 to 1440px with very long titles, and that only the three reading methods are called.
-- **Real 20.4.0 web build:** a backup with 690 archived tasks in both archive stores imported through Settings, ZIP install, all six presents and the receipt matching, light and dark theme, tasks unchanged afterwards, the made-up year and back, and a task ticked off in the normal list counted on the next visit.
-- **By eye:** every present in light, dark and at 360px, and the unwrapping of one present frame by frame.
+- **Real app 20.4.0:** a backup with 690 archived tasks in both archive stores imported through Settings, ZIP install, all six presents and the receipt matching, light and dark theme, tasks unchanged afterwards, the made-up year and back, and a task ticked off in the normal list counted on the next visit. The live test also passes with 20.0.0 and the development version.
+- **By eye:** every present in light, dark and at 360px, the unwrapping of one present frame by frame, and one in the app's Liquid Glass, Glass, Dracula, Cybr, Plainspace, Rainbow, Velvet and Arc themes.
 - **Speed:** facts for a synthetic 41,000-task archive took 55 ms in desktop Chromium, not counting the time the app needs to hand the tasks over.
-- **Not verified:** desktop and mobile apps, Safari and Firefox, screen readers, custom themes, a real person's year, and how the sounds feel to a human ear.
+- **Not verified:** desktop and mobile apps, Safari and Firefox, screen readers, a real person's year, and how the sounds feel to a human ear.
 
 ## Known limitations
 
 - English only, with US-style dates and times.
-- **Compressed archives can inflate time.** In Super Productivity 20.4.0, "Compress Archive" adds subtask time to parents that already include it, so a parent with 2h becomes 4h. The Black Hole and the time on the receipt then show the doubled value. It also deletes the subtasks, so fewer tasks count as finished, and a parent that still had an open subtask can turn up as a wildly exaggerated Biggest Lie. The plugin can't tell.
+- **Compressed archives lose detail.** "Compress Archive" deletes subtasks, so fewer tasks count as finished, and a parent that still had an open subtask can turn up as a wildly exaggerated Biggest Lie. Up to Super Productivity 20.4.0 it also adds subtask time to parents that already include it: a parent with 2h becomes 4h, and The Black Hole and the time on the receipt show the doubled value. The plugin can't tell.
 - If Super Productivity fails to load its archive, it tells plugins the archive is empty, so the year would look too quiet instead of showing an error.
 - The view reads tasks once. Reopen it to include anything finished since.
 - Finish times are when you ticked the box. Tick off yesterday's work at midnight and it becomes the Night Shift.

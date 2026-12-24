@@ -20,7 +20,7 @@ const MOODS = {
   grumpy: { title: 'Mochi is grumpy', line: s => `${s.overdue} overdue tasks are glaring at Mochi. ${plural(s.goal - s.fedToday, 'more snack')} would make up for it.` },
   hungry: { title: 'Mochi is hungry', line: () => 'Finish a task to feed Mochi their first snack of the day.' },
   content: { title: 'Mochi is content', line: s => `Mochi is squishing happily. ${plural(s.goal - s.fedToday, 'more snack')} for a happy dance!` },
-  overjoyed: { title: 'Mochi is overjoyed', line: s => `${plural(s.fedToday, 'snack')} today! Mochi can't stop bouncing.` },
+  overjoyed: { title: 'Mochi is overjoyed', line: () => 'A full belly! Mochi can\'t stop bouncing.' },
 };
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -69,15 +69,16 @@ function petState({ tasks, archived, habits, settings, todayStr, now, offsetMs }
 // Mochi is a rice cake: a cream body with a dark outline reads on light and dark pages alike.
 // The dusted band at the bottom takes the theme's main colour; the speech bubble and focus ring use the host theme variables. Some themes (Liquid Glass) make the bubble see-through, so it blurs what is behind it.
 const STYLE = `
-  :host { all: initial; pointer-events: none; position: fixed; z-index: 999; font-family: var(--font-primary-stack, system-ui, sans-serif); color: var(--text-color, #263238); }
+  :host { all: initial; --size: 88px; pointer-events: none; position: fixed; z-index: 999; font-family: var(--font-primary-stack, system-ui, sans-serif); color: var(--text-color, #263238); }
   :host([hidden]) { display: none; }
+  @media (max-width: 599px) { :host { --size: 64px; } } /* phones have no room to spare */
   .wrap { position: relative; } /* :host ignores the pointer; only Mochi catches clicks */
-  .bubble { position: absolute; right: 0; bottom: calc(100% + 10px); width: max-content; max-width: 220px; padding: 10px 14px 11px; border-radius: 14px; background: var(--bg-lighter, #fff); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: var(--whiteframe-shadow-4dp, 0 4px 14px #0002); font-size: 13px; line-height: 1.4; opacity: 0; transform: translateY(8px) scale(.96); transform-origin: calc(100% - 44px) 100%; transition: opacity .18s, transform .18s; pointer-events: none; }
-  .bubble::after { content: ''; position: absolute; right: 38px; bottom: -6px; width: 12px; height: 12px; background: inherit; transform: rotate(45deg); border-radius: 0 0 3px 0; }
-  .left .bubble { right: auto; left: 0; transform-origin: 44px 100%; }
-  .below .bubble { bottom: auto; top: calc(100% + 10px); transform: translateY(-8px) scale(.96); transform-origin: calc(100% - 44px) 0; }
-  .below.left .bubble { transform-origin: 44px 0; }
-  .left .bubble::after { right: auto; left: 38px; }
+  .bubble { position: absolute; right: 0; bottom: calc(100% + 10px); width: max-content; max-width: 220px; padding: 10px 14px 11px; border-radius: 14px; background: var(--bg-lighter, #fff); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: var(--whiteframe-shadow-4dp, 0 4px 14px #0002); font-size: 13px; line-height: 1.4; opacity: 0; transform: translateY(8px) scale(.96); transform-origin: calc(100% - var(--size) / 2) 100%; transition: opacity .18s, transform .18s; pointer-events: none; }
+  .bubble::after { content: ''; position: absolute; right: calc(var(--size) / 2 - 6px); bottom: -6px; width: 12px; height: 12px; background: inherit; transform: rotate(45deg); border-radius: 0 0 3px 0; }
+  .left .bubble { right: auto; left: 0; transform-origin: calc(var(--size) / 2) 100%; }
+  .below .bubble { bottom: auto; top: calc(100% + 10px); transform: translateY(-8px) scale(.96); transform-origin: calc(100% - var(--size) / 2) 0; }
+  .below.left .bubble { transform-origin: calc(var(--size) / 2) 0; }
+  .left .bubble::after { right: auto; left: calc(var(--size) / 2 - 6px); }
   .below .bubble::after { bottom: auto; top: -6px; }
   .wrap:has(button:hover) .bubble, .wrap:focus-within .bubble, .bubble.open { opacity: 1; transform: none; }
   .wrap.dragging .bubble { opacity: 0 !important; transition: none; } /* beats the hover/focus rules while held */
@@ -88,7 +89,7 @@ const STYLE = `
   .meter { height: 6px; margin: 2px 0 6px; border-radius: 3px; background: color-mix(in srgb, var(--text-color, #263238) 14%, transparent); overflow: hidden; }
   .meter i { display: block; height: 100%; border-radius: inherit; background: var(--c-primary, #f06292); transition: width .4s ease-out; }
   .stats:empty { display: none; }
-  button { all: unset; display: block; pointer-events: auto; position: relative; cursor: grab; touch-action: none; width: 88px; height: 88px; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
+  button { all: unset; display: block; pointer-events: auto; position: relative; cursor: grab; touch-action: none; width: var(--size); height: var(--size); border-radius: 50%; -webkit-tap-highlight-color: transparent; }
   .dragging button { cursor: grabbing; }
   button:focus-visible { outline: 3px solid var(--focus-ring-color, var(--c-primary, #5c6bc0)); outline-offset: 2px; }
   svg { width: 100%; height: 100%; overflow: visible; pointer-events: none; } /* the button is the only click target, even where drawings spill out */
@@ -120,7 +121,7 @@ const STYLE = `
   .squish .wobble { animation: squish .45s ease-out; }
   .float { position: absolute; left: 50%; top: -4px; pointer-events: none; font: 700 18px var(--font-primary-stack, system-ui, sans-serif); animation: float 1.2s ease-out forwards; }
   .heart { color: #e91e63; font-size: 22px; }
-  .plus { color: var(--color-success, #4caf50); left: -6px; top: 24px; }
+  .plus { --rise: -28px; color: var(--color-success, #4caf50); left: -6px; top: 24px; } /* the bubble opens above it */
   @keyframes pop { from { transform: scale(0); } }
   @keyframes bob { 50% { transform: scale(1.04, .96); } }
   @keyframes bounce { 50% { transform: translateY(-18px) scale(.95, 1.06); } }
@@ -130,7 +131,7 @@ const STYLE = `
   @keyframes munch { 50% { transform: scale(1.1, .88); } }
   @keyframes squish { 30% { transform: scale(1.2, .78); } 60% { transform: scale(.94, 1.06); } }
   @keyframes blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
-  @keyframes float { from { transform: translate(-50%, 0); opacity: 1; } to { transform: translate(-50%, -56px); opacity: 0; } }
+  @keyframes float { from { transform: translate(-50%, 0); opacity: 1; } to { transform: translate(-50%, var(--rise, -56px)); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .pop, .wobble, .blink, .hmph { animation: none !important; } .float { display: none; } button:hover .pop { transform: none; } .bubble, .meter i { transition: none; } }
 `;
 
@@ -173,15 +174,15 @@ function createOverlay() {
   return { host, wrap: root.querySelector('.wrap'), pet: $('pet'), bubble: root.querySelector('.bubble'), mood: $('mood'), line: $('line'), stats: $('stats') };
 }
 
-/** The bubble footer: how full Mochi is today, then today's counts and when they last ate. */
+/** The bubble footer: how full Mochi is today, then today's counts and, on an empty belly, when they last ate. */
 function statsParts(s) {
   const line = text => Object.assign(document.createElement('span'), { textContent: text });
   const meter = Object.assign(document.createElement('div'), { className: 'meter' });
   meter.append(document.createElement('i'));
   meter.firstChild.style.width = `${Math.min(100, (s.fedToday / s.goal) * 100)}%`;
   const snacks = s.fedToday < s.goal ? `${s.fedToday} of ${plural(s.goal, 'snack')} today` : `${plural(s.fedToday, 'snack')} today`;
-  const last = s.daysSinceFed === null ? 'Never fed yet' : s.daysSinceFed === 0 ? 'Last snack today' : `Last snack ${plural(s.daysSinceFed, 'day')} ago`;
-  return [meter, line(s.overdue === null ? snacks : `${snacks} · ${s.overdue} overdue`), line(last)];
+  const last = s.daysSinceFed === null ? 'Never fed yet' : `Last snack ${['today', 'yesterday'][s.daysSinceFed] ?? `${s.daysSinceFed} days ago`}`;
+  return [meter, line(s.overdue === null ? snacks : `${snacks} · ${s.overdue} overdue`), ...(s.fedToday ? [] : [line(last)])];
 }
 
 // The host can load plugin.js again (seen when installing right after startup) without calling onUnload,
