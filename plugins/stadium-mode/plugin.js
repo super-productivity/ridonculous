@@ -922,7 +922,9 @@ PluginAPI.registerHook('taskComplete', ({ task }) => perform({ type: 'goal', tas
 PluginAPI.registerHook('currentTaskChange', ({ current, previous }) => {
   later(() => {
     const { ids, at } = state.lastExit;
-    const previousLeft = previous && (previous.isDone || (ids.includes(previous.id) && Date.now() - at < EXIT_WINDOW_MS));
+    // A deleted task takes its subtasks along, but the hook only names the task itself.
+    const hasLeft = (task) => task.isDone || ((ids.includes(task.id) || ids.includes(task.parentId)) && Date.now() - at < EXIT_WINDOW_MS);
+    const previousLeft = previous && hasLeft(previous);
     if (current && previous && !previousLeft) perform({ type: 'substitution', task: current, from: previous });
     else if (current) perform({ type: current.id === state.paused ? 'secondHalf' : 'kickoff', task: current }, previousLeft); // let the goal call finish
     else if (previous && !previousLeft) perform({ type: 'halftime', task: previous });

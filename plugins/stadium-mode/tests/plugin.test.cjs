@@ -450,15 +450,18 @@ test('a task that scored earlier, was undone and replayed still gets half time',
   assert.match(s.last(), /break|half time/);
 });
 
-test('deleting the running task is a red card, not half time', async (t) => {
+test('deleting the running task, or the task its running subtask belongs to, is a red card, not half time', async (t) => {
   withClock(t);
   const s = await load(t);
-  const a = task({ id: 'a', title: 'Alpha' });
-  s.hooks.taskDelete({ taskId: 'a' });
-  s.hooks.currentTaskChange({ current: null, previous: a });
-  t.mock.timers.tick(300);
-  assert.equal(s.log.spoken.length, 1);
-  assert.match(s.last(), /red/i);
+  for (const running of [task({ id: 'a', title: 'Alpha' }), task({ id: 'step', title: 'Step', parentId: 'a' })]) {
+    const said = s.log.spoken.length;
+    s.hooks.taskDelete({ taskId: 'a' });
+    s.hooks.currentTaskChange({ current: null, previous: running });
+    t.mock.timers.tick(300);
+    assert.equal(s.log.spoken.length, said + 1);
+    assert.match(s.last(), /red/i);
+    t.mock.timers.tick(5000);
+  }
 });
 
 test('without any speech voice, a one-time snack explains the silent announcer', async (t) => {
