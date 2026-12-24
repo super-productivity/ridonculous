@@ -25,7 +25,7 @@ const { startApp } = require('../../../tools/host.cjs');
     await task.locator('done-toggle').click();
     await mood.filter({ hasText: 'Nom nom!' }).waitFor();
     assert.match(await mochi.locator('#pet').getAttribute('class'), /content munch/);
-    assert.match(await mochi.locator('#stats').innerText(), /1 of 3 snacks today · 0 overdue\nLast snack today/);
+    assert.match(await mochi.locator('#stats').innerText(), /1 of 3 snacks today · 0 overdue$/);
     await page.screenshot({ path: path.join(os.tmpdir(), 'desk-pet-live-fed.png') });
 
     // Still there on another page. The plugin's own settings button opens Mochi's rules; one snack is now enough.
